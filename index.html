@@ -1,0 +1,702 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoalTracker - Mes objectifs</title>
+
+<style>
+:root {
+  --bg: #0b1020;
+  --panel: #141c30;
+  --panel2: #1b2740;
+  --text: #f1f5f9;
+  --muted: #91a0b8;
+  --blue: #638cff;
+  --green: #28c997;
+  --red: #ff6b78;
+  --border: #293650;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.container {
+  max-width: 1150px;
+  margin: auto;
+  padding: 30px 20px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 35px;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.logo span { color: var(--blue); }
+
+.subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 7px;
+}
+
+button {
+  border: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  background: var(--blue);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover { opacity: .85; }
+
+button.secondary {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+}
+
+button.danger {
+  background: #522b39;
+  color: #ffb0b8;
+}
+
+button.small {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+h2 { font-size: 21px; }
+
+.muted { color: var(--muted); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 35px;
+}
+
+.stat, .goal, .form-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stat-value {
+  font-size: 27px;
+  font-weight: 800;
+  margin-top: 10px;
+}
+
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.goals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 17px;
+}
+
+.goal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.goal-name {
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.goal-date {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 7px;
+}
+
+.percentage {
+  font-size: 29px;
+  font-weight: 800;
+  margin: 22px 0 9px;
+}
+
+.progress-track {
+  height: 10px;
+  background: #28334b;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 20px;
+  transition: width .3s;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.metric {
+  background: var(--panel2);
+  border-radius: 10px;
+  padding: 13px;
+}
+
+.metric-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.metric-value {
+  font-weight: 750;
+  font-size: 17px;
+}
+
+.status {
+  margin-top: 15px;
+  padding: 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  background: #173c36;
+  color: #65e2bd;
+}
+
+.status.late {
+  background: #452b35;
+  color: #ff9ca7;
+}
+
+.status.neutral {
+  background: var(--panel2);
+  color: var(--muted);
+}
+
+.goal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 17px;
+}
+
+.form-panel {
+  margin-bottom: 25px;
+  display: none;
+}
+
+.form-panel.visible { display: block; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field.full { grid-column: 1 / -1; }
+
+label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  background: var(--bg);
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+}
+
+input:focus { border-color: var(--blue); }
+
+.form-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.history {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+
+.history h4 { margin: 0 0 10px; }
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-row span:last-child {
+  color: var(--green);
+  font-weight: bold;
+}
+
+.empty {
+  text-align: center;
+  padding: 50px 15px;
+  color: var(--muted);
+  background: var(--panel);
+  border-radius: 15px;
+  border: 1px dashed var(--border);
+}
+
+footer {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  margin-top: 45px;
+}
+
+@media(max-width: 700px) {
+  .stats { grid-template-columns: 1fr; }
+  .goals { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  header { align-items: flex-start; }
+  .logo { font-size: 21px; }
+  .container { padding: 20px 14px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <div class="logo">GOAL<span>TRACKER.</span></div>
+    <div class="subtitle">Construis ta progression, un jour à la fois.</div>
+  </div>
+  <button onclick="toggleForm()">+ Nouvel objectif</button>
+</header>
+
+<section class="stats">
+  <div class="stat">
+    <div class="stat-label">Objectifs actifs</div>
+    <div class="stat-value" id="totalGoals">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Objectifs terminés</div>
+    <div class="stat-value" id="completedGoals">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Progression moyenne</div>
+    <div class="stat-value" id="globalProgress">0%</div>
+  </div>
+</section>
+
+<section class="form-panel" id="goalForm">
+  <h2>Créer un objectif</h2>
+
+  <form id="createForm">
+    <div class="form-grid">
+
+      <div class="field full">
+        <label>Nom de l'objectif</label>
+        <input id="goalName" placeholder="Ex : 10 000 tractions" required>
+      </div>
+
+      <div class="field">
+        <label>Quantité à atteindre</label>
+        <input id="goalTarget" type="number" min="1" placeholder="10000" required>
+      </div>
+
+      <div class="field">
+        <label>Unité</label>
+        <input id="goalUnit" placeholder="Ex : tractions, livres..." required>
+      </div>
+
+      <div class="field">
+        <label>Date de début</label>
+        <input id="goalStart" type="date" required>
+      </div>
+
+      <div class="field">
+        <label>Date de fin</label>
+        <input id="goalEnd" type="date" required>
+      </div>
+
+    </div>
+
+    <div class="form-buttons">
+      <button type="submit">Créer l'objectif</button>
+      <button type="button" class="secondary" onclick="toggleForm()">Annuler</button>
+    </div>
+  </form>
+</section>
+
+<section>
+  <div class="section-title">
+    <h2>Mes objectifs</h2>
+    <span class="muted" id="goalCount">0 objectif</span>
+  </div>
+
+  <div class="goals" id="goalsContainer"></div>
+</section>
+
+<footer>
+  GOALTRACKER — Tes objectifs, ta discipline, tes résultats.
+  <br>Les données sont sauvegardées automatiquement sur cet appareil.
+</footer>
+
+</div>
+
+<script>
+const STORAGE_KEY = "goaltracker_data_v1";
+
+let goals = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function today() {
+  const d = new Date();
+  const offset = d.getTimezoneOffset();
+  return new Date(d.getTime() - offset * 60000)
+    .toISOString().slice(0, 10);
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+}
+
+function toggleForm() {
+  document.getElementById("goalForm").classList.toggle("visible");
+
+  if (!document.getElementById("goalStart").value) {
+    document.getElementById("goalStart").value = today();
+  }
+}
+
+function daysBetween(a, b) {
+  const start = new Date(a + "T00:00:00");
+  const end = new Date(b + "T00:00:00");
+  return Math.round((end - start) / 86400000);
+}
+
+function formatNumber(n) {
+  return Math.round(n).toLocaleString("fr-FR");
+}
+
+function getStats(goal) {
+  const totalDays = daysBetween(goal.start, goal.end) + 1;
+  const elapsed = Math.max(0, Math.min(
+    totalDays,
+    daysBetween(goal.start, today()) + 1
+  ));
+
+  const total = goal.logs.reduce((sum, log) =>
+    sum + Number(log.amount), 0
+  );
+
+  const target = Number(goal.target);
+  const percent = total / target * 100;
+  const expected = target * elapsed / totalDays;
+  const difference = total - expected;
+
+  const actualAverage = elapsed > 0 ? total / elapsed : 0;
+  const requiredAverage = totalDays > elapsed
+    ? Math.max(0, target - total) / (totalDays - elapsed)
+    : 0;
+
+  return {
+    totalDays,
+    elapsed,
+    total,
+    percent,
+    expected,
+    difference,
+    actualAverage,
+    requiredAverage,
+    dailyTarget: target / totalDays
+  };
+}
+
+document.getElementById("createForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const name = document.getElementById("goalName").value.trim();
+  const target = Number(document.getElementById("goalTarget").value);
+  const unit = document.getElementById("goalUnit").value.trim();
+  const start = document.getElementById("goalStart").value;
+  const end = document.getElementById("goalEnd").value;
+
+  if (!name || !unit || target <= 0 || !start || !end || end < start) {
+    alert("Vérifie les informations et les dates.");
+    return;
+  }
+
+  goals.push({
+    id: crypto.randomUUID(),
+    name,
+    target,
+    unit,
+    start,
+    end,
+    logs: []
+  });
+
+  save();
+  e.target.reset();
+  document.getElementById("goalForm").classList.remove("visible");
+  render();
+});
+
+function addProgress(id) {
+  const goal = goals.find(g => g.id === id);
+  const amount = Number(prompt(
+    "Combien de " + goal.unit + " as-tu réalisés aujourd'hui ?"
+  ));
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    alert("Entre une quantité positive.");
+    return;
+  }
+
+  const date = prompt(
+    "Date de réalisation (AAAA-MM-JJ) :",
+    today()
+  );
+
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      Number.isNaN(Date.parse(date + "T00:00:00")) ||
+      date < goal.start || date > goal.end || date > today()) {
+    alert("Date invalide ou en dehors de la période de l'objectif.");
+    return;
+  }
+
+  const existing = goal.logs.find(log => log.date === date);
+
+  if (existing) {
+    existing.amount += amount;
+  } else {
+    goal.logs.push({ date, amount });
+  }
+
+  save();
+  render();
+}
+
+function deleteGoal(id) {
+  if (!confirm("Supprimer cet objectif et son historique ?")) return;
+
+  goals = goals.filter(g => g.id !== id);
+  save();
+  render();
+}
+
+function deleteLog(goalId, date) {
+  const goal = goals.find(g => g.id === goalId);
+
+  if (!confirm("Supprimer les données de cette journée ?")) return;
+
+  goal.logs = goal.logs.filter(log => log.date !== date);
+  save();
+  render();
+}
+
+function render() {
+  const container = document.getElementById("goalsContainer");
+
+  let completed = 0;
+  let progressSum = 0;
+
+  document.getElementById("totalGoals").textContent = goals.length;
+  document.getElementById("goalCount").textContent =
+    goals.length + (goals.length > 1 ? " objectifs" : " objectif");
+
+  goals.forEach(goal => {
+    const s = getStats(goal);
+    if (s.percent >= 100) completed++;
+    progressSum += Math.min(100, s.percent);
+  });
+
+  document.getElementById("completedGoals").textContent = completed;
+  document.getElementById("globalProgress").textContent =
+    goals.length ? Math.round(progressSum / goals.length) + "%" : "0%";
+
+  if (!goals.length) {
+    container.innerHTML = `
+      <div class="empty" style="grid-column:1/-1">
+        <h3>Aucun objectif pour le moment</h3>
+        <p>Commence par créer ton premier objectif !</p>
+        <button onclick="toggleForm()">Créer mon objectif</button>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = goals.map(goal => {
+    const s = getStats(goal);
+    const percent = Math.min(100, Math.max(0, s.percent));
+    const difference = Math.round(s.difference);
+    const deviationPercent = difference / goal.target * 100;
+
+    let status = "";
+    let statusClass = "neutral";
+
+    if (today() < goal.start) {
+      status = "Objectif à venir.";
+    } else if (today() > goal.end) {
+      status = s.total >= goal.target
+        ? "Objectif atteint !"
+        : "Période terminée. Objectif non atteint.";
+      statusClass = s.total >= goal.target ? "" : "late";
+    } else if (difference > 0) {
+      status = "En avance de " + formatNumber(difference) +
+        " " + goal.unit + " (" + deviationPercent.toFixed(1) + "% de l'objectif).";
+    } else if (difference < 0) {
+      status = "En retard de " + formatNumber(-difference) +
+        " " + goal.unit + " (" + Math.abs(deviationPercent).toFixed(1) +
+        "% de l'objectif).";
+      statusClass = "late";
+    } else {
+      status = "Tu es exactement dans les temps !";
+    }
+
+    const history = [...goal.logs]
+      .sort((a,b) => b.date.localeCompare(a.date))
+      .map(log => `
+        <div class="history-row">
+          <span>${log.date.split("-").reverse().join("/")}</span>
+          <span>+${formatNumber(log.amount)} ${goal.unit}
+            <button class="small danger" onclick="deleteLog('${goal.id}','${log.date}')">×</button>
+          </span>
+        </div>
+      `).join("");
+
+    return `
+      <article class="goal">
+        <div class="goal-header">
+          <div>
+            <div class="goal-name">${escapeHTML(goal.name)}</div>
+            <div class="goal-date">
+              ${goal.start.split("-").reverse().join("/")} →
+              ${goal.end.split("-").reverse().join("/")}
+            </div>
+          </div>
+          <button class="small danger" onclick="deleteGoal('${goal.id}')">
+            Supprimer
+          </button>
+        </div>
+
+        <div class="percentage">${percent.toFixed(1)}%</div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${percent}%"></div>
+        </div>
+
+        <p class="muted">
+          ${formatNumber(s.total)} / ${formatNumber(goal.target)}
+          ${escapeHTML(goal.unit)}
+        </p>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Moyenne réelle / jour</div>
+            <div class="metric-value">
+              ${s.actualAverage.toFixed(1)}
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Objectif moyen / jour</div>
+            <div class="metric-value">
+              ${s.dailyTarget.toFixed(1)}
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Moyenne nécessaire / jour restant</div>
+            <div class="metric-value">
+              ${s.requiredAverage.toFixed(1)}
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Progression attendue</div>
+            <div class="metric-value">
+              ${(s.expected / goal.target * 100).toFixed(1)}%
+            </div>
+          </div>
+        </div>
+
+        <div class="status ${statusClass}">${status}</div>
+
+        <div class="goal-actions">
+          <button onclick="addProgress('${goal.id}')">
+            + Ajouter ma progression
+          </button>
+          <button class="secondary" onclick="toggleHistory('${goal.id}')">
+            Historique (${goal.logs.length})
+          </button>
+        </div>
+
+        <div class="history" id="history-${goal.id}" style="display:none">
+          <h4>Historique des réalisations</h4>
+          ${history || '<p class="muted">Aucune progression enregistrée.</p>'}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function toggleHistory(id) {
+  const el = document.getElementById("history-" + id);
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+render();
+</script>
+</body>
+</html>
