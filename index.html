@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoalTracker 2.0</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b1020;--panel:#141c30;--panel2:#1b2740;--text:#f1f5f9;--muted:#91a0b8;--blue:#638cff;--green:#28c997;--red:#ff7885;--border:#293650}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}
+button,input{font:inherit}button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:var(--panel2);border:1px solid var(--border)}.danger{background:#522b39;color:#ffb0b8}.small{padding:7px 10px;font-size:12px}
+.container{max-width:1120px;margin:auto;padding:28px 18px}.hidden{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}.logo{font-size:24px;font-weight:900;letter-spacing:-.7px}.logo span{color:var(--blue)}.sub{font-size:13px;color:var(--muted);margin-top:5px}
+.panel,.stat,.goal{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:20px}
+.auth-wrap{max-width:440px;margin:8vh auto}.auth-wrap .panel{padding:26px}.auth-title{text-align:center;margin:0 0 7px}.auth-sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 24px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.tabs button{background:var(--panel2);color:var(--muted)}.tabs button.active{background:var(--blue);color:white}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}label{font-size:13px;color:var(--muted)}input{width:100%;padding:12px;background:#0b1020;color:white;border:1px solid var(--border);border-radius:8px;outline:none}input:focus{border-color:var(--blue)}
+.hint{font-size:12px;color:var(--muted);line-height:1.5}.message{margin-top:13px;padding:11px;border-radius:9px;font-size:13px;display:none}.message.error{display:block;background:#452b35;color:#ffb0b8}.message.success{display:block;background:#173c36;color:#65e2bd}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:30px}.stat-label{color:var(--muted);font-size:13px}.stat-value{font-size:27px;font-weight:850;margin-top:8px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 15px}.section-head h2{font-size:20px;margin:0}.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.goal-head{display:flex;justify-content:space-between;gap:10px}.goal-name{font-weight:800;font-size:18px;overflow-wrap:anywhere}.muted{color:var(--muted)}.date{font-size:12px;color:var(--muted);margin-top:6px}
+.percent{font-size:29px;font-weight:850;margin:20px 0 8px}.track{height:9px;background:#28334b;border-radius:20px;overflow:hidden}.fill{height:100%;background:var(--blue);border-radius:20px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.metric{background:var(--panel2);border-radius:9px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.metric strong{font-size:16px}
+.status{margin-top:13px;padding:10px;border-radius:9px;background:#173c36;color:#65e2bd;font-size:13px}.status.late{background:#452b35;color:#ffb0b8}.status.neutral{background:var(--panel2);color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.history{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}.history-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.form-panel{margin-bottom:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.form-grid .full{grid-column:1/-1}.form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px}
+.empty{text-align:center;padding:42px 15px;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:14px;grid-column:1/-1}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.top-actions{display:flex;gap:8px;align-items:center}.username{font-size:13px;color:var(--muted)}
+@media(max-width:700px){.stats{grid-template-columns:1fr}.goals{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}header{align-items:flex-start}.container{padding:19px 13px}.logo{font-size:21px}}
+</style>
+</head>
+<body>
+<div id="authView" class="auth-wrap container">
+  <div class="panel">
+    <div class="logo auth-title">GOAL<span>TRACKER.</span></div>
+    <p class="auth-sub">Ton espace personnel de progression</p>
+    <div class="tabs">
+      <button id="loginTab" class="active" type="button">Connexion</button>
+      <button id="signupTab" type="button">Créer un compte</button>
+    </div>
+    <form id="authForm">
+      <div class="field"><label for="username">Nom d'utilisateur</label><input id="username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_-]+" placeholder="ex : alex_2026" required></div>
+      <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="10" placeholder="10 caractères minimum" required></div>
+      <button id="authSubmit" type="submit" style="width:100%">Se connecter</button>
+      <p class="hint" style="margin-top:13px">Pseudo : 3 à 24 caractères, lettres, chiffres, tiret et underscore. Mot de passe : 10 caractères minimum. Aucun email n'est demandé.</p>
+      <div id="authMessage" class="message" role="status"></div>
+    </form>
+  </div>
+</div>
+
+<div id="appView" class="container hidden">
+  <header>
+    <div><div class="logo">GOAL<span>TRACKER.</span></div><div class="sub">Construis ta progression, un jour à la fois.</div></div>
+    <div class="top-actions"><span class="username" id="whoami"></span><button id="logoutBtn" class="secondary">Déconnexion</button></div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="stat-label">Objectifs</div><div class="stat-value" id="totalGoals">0</div></div>
+    <div class="stat"><div class="stat-label">Objectifs terminés</div><div class="stat-value" id="completedGoals">0</div></div>
+    <div class="stat"><div class="stat-label">Progression moyenne</div><div class="stat-value" id="globalProgress">0%</div></div>
+  </section>
+
+  <section id="goalFormPanel" class="panel form-panel hidden">
+    <h2 id="formTitle" style="margin-top:0">Créer un objectif</h2>
+    <form id="goalForm">
+      <div class="form-grid">
+        <div class="field full"><label for="goalName">Nom de l'objectif</label><input id="goalName" maxlength="70" placeholder="Ex : 10 000 tractions" required></div>
+        <div class="field"><label for="goalTarget">Quantité cible</label><input id="goalTarget" type="number" min="1" step="any" placeholder="10000" required></div>
+        <div class="field"><label for="goalUnit">Unité</label><input id="goalUnit" maxlength="30" placeholder="tractions, livres..." required></div>
+        <div class="field"><label for="goalInitial">Progression déjà effectuée</label><input id="goalInitial" type="number" min="0" step="any" value="0" required></div>
+        <div class="field"><label for="goalStart">Date de début</label><input id="goalStart" type="date" required></div>
+        <div class="field"><label for="goalEnd">Date de fin</label><input id="goalEnd" type="date" required></div>
+      </div>
+      <p class="hint">La progression initiale est ajoutée au total, mais n'est pas attribuée artificiellement à une journée de l'historique.</p>
+      <div class="form-actions"><button id="saveGoalBtn" type="submit">Créer l'objectif</button><button id="cancelGoalBtn" class="secondary" type="button">Annuler</button></div>
+      <div id="goalMessage" class="message" role="status"></div>
+    </form>
+  </section>
+
+  <div class="section-head"><h2>Mes objectifs</h2><button id="newGoalBtn">+ Nouvel objectif</button></div>
+  <section id="goalsContainer" class="goals"></section>
+  <footer>Données privées enregistrées dans ton compte Supabase.</footer>
+</div>
+
+<script>
+(() => {
+  // 1) Remplace ces deux valeurs par celles de ton projet Supabase.
+  const SUPABASE_URL = "https://TON-PROJET.supabase.co";
+  const SUPABASE_ANON_KEY = "COLLE_TA_CLE_ANON_ICI";
+
+  const configured = SUPABASE_URL.startsWith("https://") &&
+    !SUPABASE_URL.includes("TON-PROJET") &&
+    !SUPABASE_ANON_KEY.includes("COLLE_TA_CLE");
+
+  const $ = id => document.getElementById(id);
+  let supabaseClient = null;
+  let mode = "login";
+  let currentUser = null;
+  let goals = [];
+  let editingGoalId = null;
+
+  function showMessage(id, text, type="error") {
+    const el = $(id); el.textContent = text; el.className = "message " + type;
+  }
+  function clearMessage(id) { $(id).className = "message"; $(id).textContent = ""; }
+  function today() {
+    const d = new Date(), local = new Date(d.getTime() - d.getTimezoneOffset()*60000);
+    return local.toISOString().slice(0,10);
+  }
+  function fmt(n) { return Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2}); }
+  function safeText(s) { return String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
+  function dayDiff(a,b) { return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000); }
+  function usernameEmail(name) { return name.toLowerCase() + "@login.goaltracker.invalid"; }
+
+  function setMode(next) {
+    mode = next;
+    $("loginTab").classList.toggle("active", mode==="login");
+    $("signupTab").classList.toggle("active", mode==="signup");
+    $("authSubmit").textContent = mode==="login" ? "Se connecter" : "Créer mon compte";
+    $("password").autocomplete = mode==="login" ? "current-password" : "new-password";
+    clearMessage("authMessage");
+  }
+  $("loginTab").addEventListener("click",()=>setMode("login"));
+  $("signupTab").addEventListener("click",()=>setMode("signup"));
+
+  async function init() {
+    if (!configured) {
+      showMessage("authMessage","Configuration nécessaire : ajoute l'URL et la clé anon de ton projet Supabase dans le code (section SUPABASE_URL / SUPABASE_ANON_KEY).");
+      $("authSubmit").disabled = true;
+      return;
+    }
+    supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    });
+    const {data:{session}} = await supabaseClient.auth.getSession();
+    if (session) await enterApp(session.user);
+  }
+
+  $("authForm").addEventListener("submit",async e=>{
+    e.preventDefault(); clearMessage("authMessage");
+    if (!supabaseClient) return;
+    const username = $("username").value.trim().toLowerCase();
+    const password = $("password").value;
+    if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
+      showMessage("authMessage","Le pseudo doit contenir 3 à 24 caractères : lettres sans accent, chiffres, _ ou -."); return;
+    }
+    if (password.length < 10) { showMessage("authMessage","Choisis un mot de passe d'au moins 10 caractères."); return; }
+    $("authSubmit").disabled = true;
+    $("authSubmit").textContent = "Patiente...";
+    try {
+      if (mode==="signup") {
+        const {data,error} = await supabaseClient.auth.signUp({
+          email:usernameEmail(username), password,
+          options:{data:{username}}
+        });
+        if (error) throw error;
+        if (!data.session) {
+          showMessage("authMessage","Compte créé. Si la connexion n'est pas automatique, désactive la confirmation email dans Supabase puis reconnecte-toi.","success");
+        } else {
+          await enterApp(data.user);
+        }
+      } else {
+        const {data,error} = await supabaseClient.auth.signInWithPassword({
+          email:usernameEmail(username), password
+        });
+        if (error) throw error;
+        await enterApp(data.user);
+      }
+    } catch(err) {
+      const msg = String(err.message||"");
+      if (msg.toLowerCase().includes("duplicate") || msg.toLowerCase().includes("unique")) {
+        showMessage("authMessage","Ce nom d'utilisateur est déjà utilisé.");
+      } else if (mode==="login") {
+        showMessage("authMessage","Connexion impossible. Vérifie ton pseudo et ton mot de passe.");
+      } else {
+        showMessage("authMessage",msg || "Impossible de créer le compte.");
+      }
+    } finally {
+      $("authSubmit").disabled = false;
+      $("authSubmit").textContent = mode==="login" ? "Se connecter" : "Créer mon compte";
+    }
+  });
+
+  async function enterApp(user) {
+    currentUser = user;
+    $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
+    $("whoami").textContent = user.user_metadata?.username || "Mon compte";
+    await loadGoals();
+  }
+
+  $("logoutBtn").addEventListener("click",async()=>{
+    await supabaseClient.auth.signOut();
+    currentUser=null; goals=[];
+    $("appView").classList.add("hidden"); $("authView").classList.remove("hidden");
+    $("password").value="";
+  });
+
+  async function loadGoals() {
+    const {data,error} = await supabaseClient.from("goals")
+      .select("id,name,target,unit,start_date,end_date,initial_progress,created_at,progress_logs(id,amount,log_date)")
+      .order("created_at",{ascending:false});
+    if (error) { alert("Impossible de charger les objectifs : "+error.message); return; }
+    goals = (data||[]).map(g=>({...g,logs:g.progress_logs||[]}));
+    render();
+  }
+
+  function openGoalForm(goal=null) {
+    editingGoalId = goal?.id || null;
+    $("formTitle").textContent = goal ? "Modifier l'objectif" : "Créer un objectif";
+    $("saveGoalBtn").textContent = goal ? "Enregistrer" : "Créer l'objectif";
+    $("goalName").value = goal?.name || "";
+    $("goalTarget").value = goal?.target ?? "";
+    $("goalUnit").value = goal?.unit || "";
+    $("goalInitial").value = goal?.initial_progress ?? 0;
+    $("goalStart").value = goal?.start_date || today();
+    $("goalEnd").value = goal?.end_date || today().slice(0,4)+"-12-31";
+    $("goalFormPanel").classList.remove("hidden");
+    clearMessage("goalMessage");
+    $("goalFormPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function closeGoalForm() { $("goalFormPanel").classList.add("hidden"); editingGoalId=null; }
+  $("newGoalBtn").addEventListener("click",()=>openGoalForm());
+  $("cancelGoalBtn").addEventListener("click",closeGoalForm);
+
+  $("goalForm").addEventListener("submit",async e=>{
+    e.preventDefault(); clearMessage("goalMessage");
+    const payload = {
+      name:$("goalName").value.trim(),
+      target:Number($("goalTarget").value),
+      unit:$("goalUnit").value.trim(),
+      initial_progress:Number($("goalInitial").value),
+      start_date:$("goalStart").value,
+      end_date:$("goalEnd").value
+    };
+    if (!payload.name || !payload.unit || !Number.isFinite(payload.target) || payload.target<=0 ||
+        !Number.isFinite(payload.initial_progress) || payload.initial_progress<0 ||
+        !payload.start_date || !payload.end_date || payload.end_date<payload.start_date) {
+      showMessage("goalMessage","Vérifie les champs et les dates."); return;
+    }
+    $("saveGoalBtn").disabled=true;
+    try {
+      let result;
+      if (editingGoalId) {
+        result = await supabaseClient.from("goals").update(payload).eq("id",editingGoalId);
+      } else {
+        result = await supabaseClient.from("goals").insert(payload);
+      }
+      if (result.error) throw result.error;
+      closeGoalForm(); await loadGoals();
+    } catch(err) { showMessage("goalMessage",err.message||"Erreur lors de l'enregistrement."); }
+    finally { $("saveGoalBtn").disabled=false; }
+  });
+
+  function stats(g) {
+    const totalDays=dayDiff(g.start_date,g.end_date)+1;
+    const elapsed=Math.max(0,Math.min(totalDays,dayDiff(g.start_date,today())+1));
+    const logged=(g.logs||[]).reduce((sum,l)=>sum+Number(l.amount),0);
+    const total=Number(g.initial_progress)+logged;
+    const expected=Number(g.target)*elapsed/totalDays;
+    const remainingDays=Math.max(0,totalDays-elapsed);
+    return {
+      totalDays,elapsed,total,logged,percent:total/Number(g.target)*100,
+      expected,diff:total-expected,actualAvg:elapsed?total/elapsed:0,
+      targetAvg:Number(g.target)/totalDays,
+      requiredAvg:remainingDays?Math.max(0,Number(g.target)-total)/remainingDays:0
+    };
+  }
+
+  async function addProgress(id) {
+    const g=goals.find(x=>x.id===id);
+    const raw=prompt("Combien de "+g.unit+" as-tu réalisés ?");
+    if (raw===null) return;
+    const amount=Number(raw);
+    if (!Number.isFinite(amount)||amount<=0) { alert("Entre une quantité positive."); return; }
+    const date=prompt("Date de réalisation (AAAA-MM-JJ) :",today());
+    if (!date) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<g.start_date||date>g.end_date||date>today()||Number.isNaN(Date.parse(date+"T00:00:00"))) {
+      alert("Date invalide ou en dehors de la période de l'objectif."); return;
+    }
+    const {data:existing,error:findError}=await supabaseClient.from("progress_logs")
+      .select("id,amount").eq("goal_id",id).eq("log_date",date).maybeSingle();
+    if (findError) { alert(findError.message); return; }
+    let result;
+    if (existing) result=await supabaseClient.from("progress_logs").update({amount:Number(existing.amount)+amount}).eq("id",existing.id);
+    else result=await supabaseClient.from("progress_logs").insert({goal_id:id,amount,log_date:date});
+    if (result.error) { alert("Erreur : "+result.error.message); return; }
+    await loadGoals();
+  }
+
+  async function deleteGoal(id) {
+    if (!confirm("Supprimer cet objectif et tout son historique ?")) return;
+    const {error}=await supabaseClient.from("goals").delete().eq("id",id);
+    if (error) alert(error.message); else await loadGoals();
+  }
+  async function deleteLog(id) {
+    if (!confirm("Supprimer cette entrée de progression ?")) return;
+    const {error}=await supabaseClient.from("progress_logs").delete().eq("id",id);
+    if (error) alert(error.message); else await loadGoals();
+  }
+
+  function render() {
+    $("totalGoals").textContent=goals.length;
+    const done=goals.filter(g=>stats(g).total>=Number(g.target)).length;
+    $("completedGoals").textContent=done;
+    $("globalProgress").textContent=goals.length?Math.round(goals.reduce((a,g)=>a+Math.min(100,Math.max(0,stats(g).percent)),0)/goals.length)+"%":"0%";
+    if (!goals.length) {
+      $("goalsContainer").innerHTML='<div class="empty"><h3>Aucun objectif pour le moment</h3><p>Crée ton premier objectif pour commencer.</p><button id="emptyCreate">Créer un objectif</button></div>';
+      $("emptyCreate").addEventListener("click",()=>openGoalForm()); return;
+    }
+    $("goalsContainer").innerHTML=goals.map(g=>{
+      const s=stats(g),pct=Math.min(100,Math.max(0,s.percent)),diff=Math.round(s.diff);
+      let status="",cls="neutral";
+      if(today()<g.start_date) status="Objectif à venir.";
+      else if(today()>g.end_date) {status=s.total>=g.target?"Objectif atteint !":"Période terminée. Objectif non atteint.";cls=s.total>=g.target?"":"late";}
+      else if(diff>0){status="En avance de "+fmt(diff)+" "+safeText(g.unit)+" ("+(s.diff/g.target*100).toFixed(1)+"% de l'objectif).";cls="";}
+      else if(diff<0){status="En retard de "+fmt(-diff)+" "+safeText(g.unit)+" ("+Math.abs(s.diff/g.target*100).toFixed(1)+"% de l'objectif).";cls="late";}
+      else status="Tu es exactement dans les temps !";
+      const logs=[...(g.logs||[])].sort((a,b)=>b.log_date.localeCompare(a.log_date)).map(l=>
+        `<div class="history-row"><span>${safeText(l.log_date.split("-").reverse().join("/"))} · +${fmt(l.amount)} ${safeText(g.unit)}</span><button class="small danger" data-delete-log="${l.id}">×</button></div>`
+      ).join("");
+      return `<article class="goal">
+        <div class="goal-head"><div><div class="goal-name">${safeText(g.name)}</div><div class="date">${safeText(g.start_date)} → ${safeText(g.end_date)}</div></div><button class="small danger" data-delete-goal="${g.id}">Supprimer</button></div>
+        <div class="percent">${pct.toFixed(1)}%</div><div class="track"><div class="fill" style="width:${pct}%"></div></div>
+        <p class="muted">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)} <span class="hint">(dont ${fmt(g.initial_progress)} au départ)</span></p>
+        <div class="metrics">
+          <div class="metric"><small>Moyenne réelle / jour écoulé</small><strong>${s.actualAvg.toFixed(1)}</strong></div>
+          <div class="metric"><small>Moyenne cible / jour</small><strong>${s.targetAvg.toFixed(1)}</strong></div>
+          <div class="metric"><small>Moyenne nécessaire / jour restant</small><strong>${s.requiredAvg.toFixed(1)}</strong></div>
+          <div class="metric"><small>Progression attendue aujourd'hui</small><strong>${(s.expected/g.target*100).toFixed(1)}%</strong></div>
+        </div>
+        <div class="status ${cls}">${status}</div>
+        <div class="actions"><button data-add="${g.id}">+ Ajouter une progression</button><button class="secondary" data-edit="${g.id}">Modifier</button><button class="secondary" data-history="${g.id}">Historique (${g.logs.length})</button></div>
+        <div class="history hidden" id="history-${g.id}"><strong>Historique</strong>${g.initial_progress>0?`<div class="history-row"><span>Progression initiale</span><span>+${fmt(g.initial_progress)} ${safeText(g.unit)}</span></div>`:""}${logs||'<p class="muted">Aucune entrée quotidienne.</p>'}</div>
+      </article>`;
+    }).join("");
+    $("goalsContainer").querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addProgress(b.dataset.add)));
+    $("goalsContainer").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openGoalForm(goals.find(g=>g.id===b.dataset.edit))));
+    $("goalsContainer").querySelectorAll("[data-delete-goal]").forEach(b=>b.addEventListener("click",()=>deleteGoal(b.dataset.deleteGoal)));
+    $("goalsContainer").querySelectorAll("[data-delete-log]").forEach(b=>b.addEventListener("click",()=>deleteLog(b.dataset.deleteLog)));
+    $("goalsContainer").querySelectorAll("[data-history]").forEach(b=>b.addEventListener("click",()=> $("history-"+b.dataset.history).classList.toggle("hidden")));
+  }
+
+  supabaseClient?.auth.onAuthStateChange((_event,session)=>{
+    if (!session && currentUser) {
+      currentUser=null; goals=[];
+      $("appView").classList.add("hidden"); $("authView").classList.remove("hidden");
+    }
+  });
+  init();
+})();
+</script>
+</body>
+</html>
