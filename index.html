@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
+<html lang="fr"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GoalTracker 2.0</title>
@@ -39,10 +38,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
       <button id="signupTab" type="button">Créer un compte</button>
     </div>
     <form id="authForm">
-      <div class="field"><label for="username">Nom d'utilisateur</label><input id="username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_-]+" placeholder="ex : alex_2026" required></div>
-      <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="10" placeholder="10 caractères minimum" required></div>
+      <div class="field"><label for="username">Nom d'utilisateur</label><input id="username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_-]+" placeholder="ex : alex_2026" required=""></div>
+      <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum" required=""></div>
       <button id="authSubmit" type="submit" style="width:100%">Se connecter</button>
-      <p class="hint" style="margin-top:13px">Pseudo : 3 à 24 caractères, lettres, chiffres, tiret et underscore. Mot de passe : 10 caractères minimum. Aucun email n'est demandé.</p>
+      <p class="hint" style="margin-top:13px">Pseudo : 3 à 24 caractères, lettres, chiffres, tiret et underscore. Mot de passe : 6 caractères minimum. Aucun email n'est demandé.</p>
       <div id="authMessage" class="message" role="status"></div>
     </form>
   </div>
@@ -64,12 +63,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
     <h2 id="formTitle" style="margin-top:0">Créer un objectif</h2>
     <form id="goalForm">
       <div class="form-grid">
-        <div class="field full"><label for="goalName">Nom de l'objectif</label><input id="goalName" maxlength="70" placeholder="Ex : 10 000 tractions" required></div>
-        <div class="field"><label for="goalTarget">Quantité cible</label><input id="goalTarget" type="number" min="1" step="any" placeholder="10000" required></div>
-        <div class="field"><label for="goalUnit">Unité</label><input id="goalUnit" maxlength="30" placeholder="tractions, livres..." required></div>
-        <div class="field"><label for="goalInitial">Progression déjà effectuée</label><input id="goalInitial" type="number" min="0" step="any" value="0" required></div>
-        <div class="field"><label for="goalStart">Date de début</label><input id="goalStart" type="date" required></div>
-        <div class="field"><label for="goalEnd">Date de fin</label><input id="goalEnd" type="date" required></div>
+        <div class="field full"><label for="goalName">Nom de l'objectif</label><input id="goalName" maxlength="70" placeholder="Ex : 10 000 tractions" required=""></div>
+        <div class="field"><label for="goalTarget">Quantité cible</label><input id="goalTarget" type="number" min="1" step="any" placeholder="10000" required=""></div>
+        <div class="field"><label for="goalUnit">Unité</label><input id="goalUnit" maxlength="30" placeholder="tractions, livres..." required=""></div>
+        <div class="field"><label for="goalInitial">Progression déjà effectuée</label><input id="goalInitial" type="number" min="0" step="any" value="0" required=""></div>
+        <div class="field"><label for="goalStart">Date de début</label><input id="goalStart" type="date" required=""></div>
+        <div class="field"><label for="goalEnd">Date de fin</label><input id="goalEnd" type="date" required=""></div>
       </div>
       <p class="hint">La progression initiale est ajoutée au total, mais n'est pas attribuée artificiellement à une journée de l'historique.</p>
       <div class="form-actions"><button id="saveGoalBtn" type="submit">Créer l'objectif</button><button id="cancelGoalBtn" class="secondary" type="button">Annuler</button></div>
@@ -85,7 +84,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
 <script>
 (() => {
   // 1) Remplace ces deux valeurs par celles de ton projet Supabase.
-  const SUPABASE_URL = "https://bkufzogsqejhxwgpcemi.supabase.co/rest/v1/";
+  const SUPABASE_URL = "https://bkufzogsqejhxwgpcemi.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_TmnwAzx3LCl_TpSHAQQDZQ_mATqncki";
 
   const configured = SUPABASE_URL.startsWith("https://") &&
@@ -144,7 +143,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
     if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
       showMessage("authMessage","Le pseudo doit contenir 3 à 24 caractères : lettres sans accent, chiffres, _ ou -."); return;
     }
-    if (password.length < 10) { showMessage("authMessage","Choisis un mot de passe d'au moins 10 caractères."); return; }
+    if (password.length < 6) { showMessage("authMessage","Choisis un mot de passe d'au moins 6 caractères."); return; }
     $("authSubmit").disabled = true;
     $("authSubmit").textContent = "Patiente...";
     try {
@@ -349,5 +348,5 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   init();
 })();
 </script>
-</body>
-</html>
+
+</body></html>
