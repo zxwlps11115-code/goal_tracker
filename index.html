@@ -29,7 +29,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
 </style>
 </head>
 <body>
-<div id="authView" class="auth-wrap container">
+<div id="authView" class="auth-wrap container hidden">
   <div class="panel">
     <div class="logo auth-title">GOAL<span>TRACKER.</span></div>
     <p class="auth-sub">Ton espace personnel de progression</p>
@@ -47,16 +47,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   </div>
 </div>
 
-<div id="appView" class="container hidden">
+<div id="appView" class="container">
   <header>
     <div><div class="logo">GOAL<span>TRACKER.</span></div><div class="sub">Construis ta progression, un jour à la fois.</div></div>
-    <div class="top-actions"><span class="username" id="whoami"></span><button id="logoutBtn" class="secondary">Déconnexion</button></div>
+    <div class="top-actions"><span class="username" id="whoami">leopk</span><button id="logoutBtn" class="secondary">Déconnexion</button></div>
   </header>
 
   <section class="stats">
-    <div class="stat"><div class="stat-label">Objectifs</div><div class="stat-value" id="totalGoals">0</div></div>
+    <div class="stat"><div class="stat-label">Objectifs</div><div class="stat-value" id="totalGoals">2</div></div>
     <div class="stat"><div class="stat-label">Objectifs terminés</div><div class="stat-value" id="completedGoals">0</div></div>
-    <div class="stat"><div class="stat-label">Progression moyenne</div><div class="stat-value" id="globalProgress">0%</div></div>
+    <div class="stat"><div class="stat-label">Progression moyenne</div><div class="stat-value" id="globalProgress">52%</div></div>
   </section>
 
   <section id="goalFormPanel" class="panel form-panel hidden">
@@ -77,7 +77,33 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   </section>
 
   <div class="section-head"><h2>Mes objectifs</h2><button id="newGoalBtn">+ Nouvel objectif</button></div>
-  <section id="goalsContainer" class="goals"></section>
+  <section id="goalsContainer" class="goals"><article class="goal">
+        <div class="goal-head"><div><div class="goal-name">100 pompes pistol</div><div class="date">2026-12-16 → 2026-12-31</div></div><button class="small danger" data-delete-goal="361ccd8d-ace8-40a8-a496-220be0c6c5ad">Supprimer</button></div>
+        <div class="percent">12.0%</div><div class="track"><div class="fill" style="width:12%"></div></div>
+        <p class="muted">12 / 100 Pompes pistol <span class="hint">(dont 0 au départ)</span></p>
+        <div class="metrics">
+          <div class="metric"><small>Moyenne réelle / jour écoulé</small><strong>4.0</strong></div>
+          <div class="metric"><small>Moyenne cible / jour</small><strong>6.3</strong></div>
+          <div class="metric"><small>Moyenne nécessaire / jour restant</small><strong>6.8</strong></div>
+          <div class="metric"><small>Progression attendue aujourd'hui</small><strong>18.8%</strong></div>
+        </div>
+        <div class="status late">En retard de 7 Pompes pistol (6.8% de l'objectif).</div>
+        <div class="actions"><button data-add="361ccd8d-ace8-40a8-a496-220be0c6c5ad">+ Ajouter une progression</button><button class="secondary" data-edit="361ccd8d-ace8-40a8-a496-220be0c6c5ad">Modifier</button><button class="secondary" data-history="361ccd8d-ace8-40a8-a496-220be0c6c5ad">Historique (2)</button></div>
+        <div class="history hidden" id="history-361ccd8d-ace8-40a8-a496-220be0c6c5ad"><strong>Historique</strong><div class="history-row"><span>17/12/2026 · +6 Pompes pistol</span><button class="small danger" data-delete-log="54854675-14ce-409c-b2e7-6bbb96fe2dc8">×</button></div><div class="history-row"><span>16/12/2026 · +6 Pompes pistol</span><button class="small danger" data-delete-log="a9316347-9f75-4a3d-b193-312172f565c9">×</button></div></div>
+      </article><article class="goal">
+        <div class="goal-head"><div><div class="goal-name">10k tractions</div><div class="date">2026-01-01 → 2026-12-31</div></div><button class="small danger" data-delete-goal="155ab6e5-f03c-47ab-971f-0201ce4ecf26">Supprimer</button></div>
+        <div class="percent">92.0%</div><div class="track"><div class="fill" style="width:92%"></div></div>
+        <p class="muted">9 200 / 10 000 tractions <span class="hint">(dont 9 100 au départ)</span></p>
+        <div class="metrics">
+          <div class="metric"><small>Moyenne réelle / jour écoulé</small><strong>26.1</strong></div>
+          <div class="metric"><small>Moyenne cible / jour</small><strong>27.4</strong></div>
+          <div class="metric"><small>Moyenne nécessaire / jour restant</small><strong>61.5</strong></div>
+          <div class="metric"><small>Progression attendue aujourd'hui</small><strong>96.4%</strong></div>
+        </div>
+        <div class="status late">En retard de 444 tractions (4.4% de l'objectif).</div>
+        <div class="actions"><button data-add="155ab6e5-f03c-47ab-971f-0201ce4ecf26">+ Ajouter une progression</button><button class="secondary" data-edit="155ab6e5-f03c-47ab-971f-0201ce4ecf26">Modifier</button><button class="secondary" data-history="155ab6e5-f03c-47ab-971f-0201ce4ecf26">Historique (2)</button></div>
+        <div class="history hidden" id="history-155ab6e5-f03c-47ab-971f-0201ce4ecf26"><strong>Historique</strong><div class="history-row"><span>Progression initiale</span><span>+9 100 tractions</span></div><div class="history-row"><span>17/12/2026 · +50 tractions</span><button class="small danger" data-delete-log="a261dd45-99fc-43f3-9d45-8c9e49516b20">×</button></div><div class="history-row"><span>16/12/2026 · +50 tractions</span><button class="small danger" data-delete-log="c3afd948-8ee1-4c9e-aa3a-82442398faee">×</button></div></div>
+      </article></section>
   <footer>Données privées enregistrées dans ton compte Supabase.</footer>
 </div>
 
@@ -348,5 +374,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   init();
 })();
 </script>
+
 
 </body></html>
