@@ -4,38 +4,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GoalTracker 2.0</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-:root{--bg:#0b1020;--panel:#141c30;--panel2:#1b2740;--text:#f1f5f9;--muted:#91a0b8;--blue:#638cff;--green:#28c997;--red:#ff7885;--border:#293650}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}
-button,input{font:inherit}button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:var(--panel2);border:1px solid var(--border)}.danger{background:#522b39;color:#ffb0b8}.small{padding:7px 10px;font-size:12px}
-.container{max-width:1120px;margin:auto;padding:28px 18px}.hidden{display:none!important}
-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}.logo{font-size:24px;font-weight:900;letter-spacing:-.7px}.logo span{color:var(--blue)}.sub{font-size:13px;color:var(--muted);margin-top:5px}
-.panel,.stat,.goal{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:20px}
-.auth-wrap{max-width:440px;margin:8vh auto}.auth-wrap .panel{padding:26px}.auth-title{text-align:center;margin:0 0 7px}.auth-sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 24px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.tabs button{background:var(--panel2);color:var(--muted)}.tabs button.active{background:var(--blue);color:white}
-.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}label{font-size:13px;color:var(--muted)}input{width:100%;padding:12px;background:#0b1020;color:white;border:1px solid var(--border);border-radius:8px;outline:none}input:focus{border-color:var(--blue)}
-.hint{font-size:12px;color:var(--muted);line-height:1.5}.message{margin-top:13px;padding:11px;border-radius:9px;font-size:13px;display:none}.message.error{display:block;background:#452b35;color:#ffb0b8}.message.success{display:block;background:#173c36;color:#65e2bd}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:30px}.stat-label{color:var(--muted);font-size:13px}.stat-value{font-size:27px;font-weight:850;margin-top:8px}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 15px}.section-head h2{font-size:20px;margin:0}.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.goal-head{display:flex;justify-content:space-between;gap:10px}.goal-name{font-weight:800;font-size:18px;overflow-wrap:anywhere}.muted{color:var(--muted)}.date{font-size:12px;color:var(--muted);margin-top:6px}
-.percent{font-size:29px;font-weight:850;margin:20px 0 8px}.track{height:9px;background:#28334b;border-radius:20px;overflow:hidden}.fill{height:100%;background:var(--blue);border-radius:20px}
-.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.metric{background:var(--panel2);border-radius:9px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.metric strong{font-size:16px}
-.status{margin-top:13px;padding:10px;border-radius:9px;background:#173c36;color:#65e2bd;font-size:13px}.status.late{background:#452b35;color:#ffb0b8}.status.neutral{background:var(--panel2);color:var(--muted)}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.history{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}.history-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
-.form-panel{margin-bottom:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.form-grid .full{grid-column:1/-1}.form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px}
-.empty{text-align:center;padding:42px 15px;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:14px;grid-column:1/-1}
-footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.top-actions{display:flex;gap:8px;align-items:center}.username{font-size:13px;color:var(--muted)}
-@media(max-width:700px){.stats{grid-template-columns:1fr}.goals{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}header{align-items:flex-start}.container{padding:19px 13px}.logo{font-size:21px}}
+:root{
+  --bg:#f4f6fb;--surface:#fff;--text:#172033;--muted:#68748a;
+  --blue:#4169e1;--blue-soft:#edf2ff;--green:#16845b;--green-soft:#e9f8f0;
+  --red:#c43d4d;--red-soft:#fff0f1;--border:#e4e9f2;--shadow:0 12px 35px rgba(24,39,75,.08)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input{font:inherit}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.secondary{background:#eef1f7;color:#34405a}
+.danger{background:#fff0f1;color:#b52f40}
+.small{padding:8px 11px;font-size:13px}
+.container{max-width:1100px;margin:auto;padding:28px 20px}
+.hidden{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:26px}
+.logo{font-size:25px;font-weight:900;letter-spacing:-.8px}.logo span{color:var(--blue)}
+.sub{color:var(--muted);font-size:14px;margin-top:5px}
+.top-actions{display:flex;align-items:center;gap:10px}.username{font-size:13px;color:var(--muted)}
+.panel,.stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.stat{padding:18px 20px}.stat-label{color:var(--muted);font-size:13px}.stat-value{font-size:29px;font-weight:850;margin-top:5px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 15px}
+.section-head h2{margin:0;font-size:21px}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.goal-card{background:var(--surface);border:1px solid var(--border);border-left:5px solid #aab3c2;border-radius:15px;padding:19px 20px;cursor:pointer;box-shadow:0 5px 18px rgba(24,39,75,.045);transition:transform .15s,box-shadow .15s}
+.goal-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.goal-card.ahead{border-left-color:var(--green)}.goal-card.late{border-left-color:var(--red)}
+.goal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.goal-name{font-size:19px;font-weight:800;overflow-wrap:anywhere}
+.status-pill{font-size:12px;font-weight:800;padding:6px 9px;border-radius:99px;white-space:nowrap;background:#eef1f7;color:#596579}
+.status-pill.ahead{background:var(--green-soft);color:var(--green)}.status-pill.late{background:var(--red-soft);color:var(--red)}
+.card-progress{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 0 10px}
+.card-percent{font-size:31px;font-weight:900;letter-spacing:-1px}
+.card-total{font-size:13px;color:var(--muted);text-align:right}
+.track{height:11px;background:#edf0f5;border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px;background:var(--blue)}
+.goal-card.ahead .fill{background:var(--green)}.goal-card.late .fill{background:var(--red)}
+.card-hint{margin-top:13px;color:var(--muted);font-size:13px}
+.empty{text-align:center;padding:45px 18px;color:var(--muted);background:#fff;border:1px dashed #cbd3e1;border-radius:15px;grid-column:1/-1}
+.form-panel{padding:22px;margin-bottom:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.form-grid .full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+label{font-size:13px;color:var(--muted);font-weight:650}
+input{width:100%;padding:12px 13px;border:1px solid #d6ddea;border-radius:9px;background:#fff;color:var(--text);outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
+.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.form-actions,.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:9px}
+.message{display:none;margin-top:13px;padding:11px;border-radius:9px;font-size:13px}
+.message.error{display:block;background:var(--red-soft);color:var(--red)}.message.success{display:block;background:var(--green-soft);color:var(--green)}
+/* Fenêtre de détails */
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+.modal{background:#fff;border-radius:18px;width:min(850px,100%);max-height:92vh;overflow:auto;box-shadow:0 25px 80px rgba(0,0,0,.25)}
+.modal-header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);padding:19px 22px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:2}
+.modal-header h2{margin:0;font-size:22px}.modal-body{padding:22px}
+.close-btn{background:#eef1f7;color:#34405a;padding:7px 11px;font-size:20px;line-height:1}
+.detail-hero{padding:19px;border-radius:14px;background:#f7f9fd;margin-bottom:18px}
+.detail-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.detail-percent{font-size:38px;font-weight:900;letter-spacing:-1px;margin:8px 0}
+.detail-total{color:var(--muted);font-size:14px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:17px 0}
+.detail-item{background:#f7f9fd;border:1px solid #edf0f5;border-radius:12px;padding:13px}
+.detail-item span{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.detail-item strong{font-size:18px}
+.detail-status{padding:12px 14px;border-radius:10px;background:#eef1f7;color:#566176;font-size:14px;line-height:1.5;margin-top:14px}
+.detail-status.ahead{background:var(--green-soft);color:var(--green)}.detail-status.late{background:var(--red-soft);color:var(--red)}
+.chart-panel{border:1px solid var(--border);border-radius:14px;padding:16px;margin-top:20px}
+.chart-title{font-weight:800;margin-bottom:12px}.chart-wrap{height:260px;position:relative}
+.history{margin-top:20px}.history h3{margin:0 0 8px;font-size:16px}
+.history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.history-row span{overflow-wrap:anywhere}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}
+@media(max-width:700px){
+ .container{padding:18px 13px}.stats{grid-template-columns:1fr;gap:9px}.stat{padding:14px 16px}.stat-value{font-size:25px}
+ .goals{grid-template-columns:1fr}header{align-items:flex-start}.logo{font-size:21px}.username{display:none}
+ .form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}
+ .modal-backdrop{padding:8px}.modal{max-height:96vh;border-radius:14px}.modal-body{padding:15px}.modal-header{padding:15px}
+ .detail-grid{grid-template-columns:1fr 1fr}.chart-wrap{height:220px}
+}
+@media(max-width:390px){.detail-grid{grid-template-columns:1fr}.goal-top{align-items:flex-start}.status-pill{white-space:normal;text-align:center}}
 </style>
 </head>
 <body>
-<div id="authView" class="auth-wrap container hidden">
-  <div class="panel">
-    <div class="logo auth-title">GOAL<span>TRACKER.</span></div>
-    <p class="auth-sub">Ton espace personnel de progression</p>
-    <div class="tabs">
-      <button id="loginTab" class="active" type="button">Connexion</button>
-      <button id="signupTab" type="button">Créer un compte</button>
+<div id="authView" class="container hidden" style="max-width:480px;padding-top:8vh">
+  <div class="panel" style="padding:27px">
+    <div class="logo" style="text-align:center">GOAL<span>TRACKER.</span></div>
+    <p class="sub" style="text-align:center;margin:8px 0 24px">Ton espace personnel de progression</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px">
+      <button id="loginTab" type="button">Connexion</button>
+      <button id="signupTab" class="secondary" type="button">Créer un compte</button>
     </div>
     <form id="authForm">
       <div class="field"><label for="username">Nom d'utilisateur</label><input id="username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_-]+" placeholder="ex : alex_2026" required=""></div>
@@ -47,7 +108,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   </div>
 </div>
 
-<div id="appView" class="container">
+<main id="appView" class="container">
   <header>
     <div><div class="logo">GOAL<span>TRACKER.</span></div><div class="sub">Construis ta progression, un jour à la fois.</div></div>
     <div class="top-actions"><span class="username" id="whoami">leopk</span><button id="logoutBtn" class="secondary">Déconnexion</button></div>
@@ -60,12 +121,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   </section>
 
   <section id="goalFormPanel" class="panel form-panel hidden">
-    <h2 id="formTitle" style="margin-top:0">Créer un objectif</h2>
+    <h2 id="formTitle" style="margin:0 0 18px">Créer un objectif</h2>
     <form id="goalForm">
       <div class="form-grid">
         <div class="field full"><label for="goalName">Nom de l'objectif</label><input id="goalName" maxlength="70" placeholder="Ex : 10 000 tractions" required=""></div>
         <div class="field"><label for="goalTarget">Quantité cible</label><input id="goalTarget" type="number" min="1" step="any" placeholder="10000" required=""></div>
-        <div class="field"><label for="goalUnit">Unité</label><input id="goalUnit" maxlength="30" placeholder="tractions, livres..." required=""></div>
+        <div class="field"><label for="goalUnit">Unité</label><input id="goalUnit" maxlength="30" placeholder="tractions, pages..." required=""></div>
         <div class="field"><label for="goalInitial">Progression déjà effectuée</label><input id="goalInitial" type="number" min="0" step="any" value="0" required=""></div>
         <div class="field"><label for="goalStart">Date de début</label><input id="goalStart" type="date" required=""></div>
         <div class="field"><label for="goalEnd">Date de fin</label><input id="goalEnd" type="date" required=""></div>
@@ -77,299 +138,302 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:35px 0 10px}.t
   </section>
 
   <div class="section-head"><h2>Mes objectifs</h2><button id="newGoalBtn">+ Nouvel objectif</button></div>
-  <section id="goalsContainer" class="goals"><article class="goal">
-        <div class="goal-head"><div><div class="goal-name">100 pompes pistol</div><div class="date">2026-12-16 → 2026-12-31</div></div><button class="small danger" data-delete-goal="361ccd8d-ace8-40a8-a496-220be0c6c5ad">Supprimer</button></div>
-        <div class="percent">12.0%</div><div class="track"><div class="fill" style="width:12%"></div></div>
-        <p class="muted">12 / 100 Pompes pistol <span class="hint">(dont 0 au départ)</span></p>
-        <div class="metrics">
-          <div class="metric"><small>Moyenne réelle / jour écoulé</small><strong>4.0</strong></div>
-          <div class="metric"><small>Moyenne cible / jour</small><strong>6.3</strong></div>
-          <div class="metric"><small>Moyenne nécessaire / jour restant</small><strong>6.8</strong></div>
-          <div class="metric"><small>Progression attendue aujourd'hui</small><strong>18.8%</strong></div>
-        </div>
-        <div class="status late">En retard de 7 Pompes pistol (6.8% de l'objectif).</div>
-        <div class="actions"><button data-add="361ccd8d-ace8-40a8-a496-220be0c6c5ad">+ Ajouter une progression</button><button class="secondary" data-edit="361ccd8d-ace8-40a8-a496-220be0c6c5ad">Modifier</button><button class="secondary" data-history="361ccd8d-ace8-40a8-a496-220be0c6c5ad">Historique (2)</button></div>
-        <div class="history hidden" id="history-361ccd8d-ace8-40a8-a496-220be0c6c5ad"><strong>Historique</strong><div class="history-row"><span>17/12/2026 · +6 Pompes pistol</span><button class="small danger" data-delete-log="54854675-14ce-409c-b2e7-6bbb96fe2dc8">×</button></div><div class="history-row"><span>16/12/2026 · +6 Pompes pistol</span><button class="small danger" data-delete-log="a9316347-9f75-4a3d-b193-312172f565c9">×</button></div></div>
-      </article><article class="goal">
-        <div class="goal-head"><div><div class="goal-name">10k tractions</div><div class="date">2026-01-01 → 2026-12-31</div></div><button class="small danger" data-delete-goal="155ab6e5-f03c-47ab-971f-0201ce4ecf26">Supprimer</button></div>
-        <div class="percent">92.0%</div><div class="track"><div class="fill" style="width:92%"></div></div>
-        <p class="muted">9 200 / 10 000 tractions <span class="hint">(dont 9 100 au départ)</span></p>
-        <div class="metrics">
-          <div class="metric"><small>Moyenne réelle / jour écoulé</small><strong>26.1</strong></div>
-          <div class="metric"><small>Moyenne cible / jour</small><strong>27.4</strong></div>
-          <div class="metric"><small>Moyenne nécessaire / jour restant</small><strong>61.5</strong></div>
-          <div class="metric"><small>Progression attendue aujourd'hui</small><strong>96.4%</strong></div>
-        </div>
-        <div class="status late">En retard de 444 tractions (4.4% de l'objectif).</div>
-        <div class="actions"><button data-add="155ab6e5-f03c-47ab-971f-0201ce4ecf26">+ Ajouter une progression</button><button class="secondary" data-edit="155ab6e5-f03c-47ab-971f-0201ce4ecf26">Modifier</button><button class="secondary" data-history="155ab6e5-f03c-47ab-971f-0201ce4ecf26">Historique (2)</button></div>
-        <div class="history hidden" id="history-155ab6e5-f03c-47ab-971f-0201ce4ecf26"><strong>Historique</strong><div class="history-row"><span>Progression initiale</span><span>+9 100 tractions</span></div><div class="history-row"><span>17/12/2026 · +50 tractions</span><button class="small danger" data-delete-log="a261dd45-99fc-43f3-9d45-8c9e49516b20">×</button></div><div class="history-row"><span>16/12/2026 · +50 tractions</span><button class="small danger" data-delete-log="c3afd948-8ee1-4c9e-aa3a-82442398faee">×</button></div></div>
+  <section id="goalsContainer" class="goals"><article class="goal-card late" data-open-goal="361ccd8d-ace8-40a8-a496-220be0c6c5ad" tabindex="0" role="button" aria-label="Ouvrir les détails de 100 pompes pistol">
+        <div class="goal-top"><div class="goal-name">100 pompes pistol</div><span class="status-pill late">En retard</span></div>
+        <div class="card-progress"><div class="card-percent">12,0%</div><div class="card-total">12 / 100 Pompes pistol</div></div>
+        <div class="track"><div class="fill" style="width:12%"></div></div>
+        <div class="card-hint">Du 16/12/2026 au 31/12/2026 · Cliquer pour voir les détails</div>
+      </article><article class="goal-card late" data-open-goal="155ab6e5-f03c-47ab-971f-0201ce4ecf26" tabindex="0" role="button" aria-label="Ouvrir les détails de 10k tractions">
+        <div class="goal-top"><div class="goal-name">10k tractions</div><span class="status-pill late">En retard</span></div>
+        <div class="card-progress"><div class="card-percent">92,0%</div><div class="card-total">9 200 / 10 000 tractions</div></div>
+        <div class="track"><div class="fill" style="width:92%"></div></div>
+        <div class="card-hint">Du 01/01/2026 au 31/12/2026 · Cliquer pour voir les détails</div>
       </article></section>
   <footer>Données privées enregistrées dans ton compte Supabase.</footer>
+</main>
+
+<div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <section class="modal">
+    <div class="modal-header">
+      <div><h2 id="modalTitle">10k tractions</h2><div class="sub" id="modalDates">01/01/2026 → 31/12/2026</div></div>
+      <button class="close-btn" id="closeModal" aria-label="Fermer">×</button>
+    </div>
+    <div class="modal-body" id="modalContent">
+      <div class="detail-hero">
+        <div class="detail-hero-top"><span class="status-pill late">En retard</span><span class="detail-total">9 200 / 10 000 tractions</span></div>
+        <div class="detail-percent">92,0%</div>
+        <div class="track"><div class="fill" style="width:92%;background:var(--red)"></div></div>
+        <div class="detail-status late">Tu es en retard de 443,84 tractions sur la progression prévue à ce jour.</div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-item"><span>Progression totale</span><strong>9 200 tractions</strong></div>
+        <div class="detail-item"><span>Progression déjà effectuée au départ</span><strong>9 100 tractions</strong></div>
+        <div class="detail-item"><span>Moyenne réelle / jour écoulé</span><strong>26.1 tractions</strong></div>
+        <div class="detail-item"><span>Moyenne cible / jour</span><strong>27.4 tractions</strong></div>
+        <div class="detail-item"><span>Moyenne nécessaire / jour restant</span><strong>61.5 tractions</strong></div>
+        <div class="detail-item"><span>Progression attendue aujourd'hui</span><strong>96.4%</strong></div>
+        <div class="detail-item"><span>Progression enregistrée dans l'historique</span><strong>100 tractions</strong></div>
+        <div class="detail-item"><span>Jours écoulés / durée totale</span><strong>352 / 365</strong></div>
+        <div class="detail-item"><span>Jours restants</span><strong>13</strong></div>
+        <div class="detail-item"><span>Écart avec le rythme prévu</span><strong>-443,84 tractions</strong></div>
+      </div>
+      <div class="chart-panel"><div class="chart-title">Historique de progression quotidienne</div><div class="hint" style="margin-bottom:10px">Le graphique montre les quantités ajoutées chaque jour. La progression initiale est indiquée séparément.</div><div class="chart-wrap"><canvas id="progressChart" aria-label="Graphique de progression quotidienne" style="box-sizing: border-box;" width="300"></canvas></div></div>
+      <div class="history"><h3>Historique détaillé</h3>
+        <div class="history-row"><span>Progression initiale (avant le suivi)</span><strong>+9 100 tractions</strong></div>
+        <div class="history-row"><span>17/12/2026 · +50 tractions</span><button class="small danger" data-delete-log="618ed7aa-0bef-428d-b86e-15649104cdb7">Supprimer</button></div><div class="history-row"><span>16/12/2026 · +50 tractions</span><button class="small danger" data-delete-log="c3afd948-8ee1-4c9e-aa3a-82442398faee">Supprimer</button></div>
+      </div>
+      <div class="actions">
+        <button id="modalAddProgress">+ Ajouter une progression</button>
+        <button id="modalEditGoal" class="secondary">Modifier</button>
+        <button id="modalDeleteGoal" class="danger">Supprimer l'objectif</button>
+      </div></div>
+  </section>
 </div>
 
 <script>
 (() => {
-  // 1) Remplace ces deux valeurs par celles de ton projet Supabase.
+  // Configuration du projet Supabase déjà utilisée dans ta version précédente.
   const SUPABASE_URL = "https://bkufzogsqejhxwgpcemi.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_TmnwAzx3LCl_TpSHAQQDZQ_mATqncki";
-
   const configured = SUPABASE_URL.startsWith("https://") &&
     !SUPABASE_URL.includes("TON-PROJET") &&
     !SUPABASE_ANON_KEY.includes("COLLE_TA_CLE");
 
   const $ = id => document.getElementById(id);
-  let supabaseClient = null;
-  let mode = "login";
-  let currentUser = null;
-  let goals = [];
-  let editingGoalId = null;
+  let supabaseClient = null, mode = "login", currentUser = null, goals = [], editingGoalId = null, activeChart = null, activeGoalId = null;
 
-  function showMessage(id, text, type="error") {
-    const el = $(id); el.textContent = text; el.className = "message " + type;
-  }
-  function clearMessage(id) { $(id).className = "message"; $(id).textContent = ""; }
-  function today() {
-    const d = new Date(), local = new Date(d.getTime() - d.getTimezoneOffset()*60000);
-    return local.toISOString().slice(0,10);
-  }
-  function fmt(n) { return Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2}); }
-  function safeText(s) { return String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
-  function dayDiff(a,b) { return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000); }
-  function usernameEmail(name) { return name.toLowerCase() + "@login.goaltracker.invalid"; }
+  function showMessage(id,text,type="error"){const el=$(id);el.textContent=text;el.className="message "+type}
+  function clearMessage(id){$(id).className="message";$(id).textContent=""}
+  function today(){const d=new Date(),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10)}
+  function fmt(n){return Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2})}
+  function safeText(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+  function dayDiff(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000)}
+  function usernameEmail(name){return name.toLowerCase()+"@login.goaltracker.invalid"}
 
-  function setMode(next) {
-    mode = next;
-    $("loginTab").classList.toggle("active", mode==="login");
-    $("signupTab").classList.toggle("active", mode==="signup");
-    $("authSubmit").textContent = mode==="login" ? "Se connecter" : "Créer mon compte";
-    $("password").autocomplete = mode==="login" ? "current-password" : "new-password";
+  function setMode(next){
+    mode=next;
+    $("loginTab").classList.toggle("secondary",mode!=="login");
+    $("signupTab").classList.toggle("secondary",mode!=="signup");
+    $("authSubmit").textContent=mode==="login"?"Se connecter":"Créer mon compte";
+    $("password").autocomplete=mode==="login"?"current-password":"new-password";
     clearMessage("authMessage");
   }
   $("loginTab").addEventListener("click",()=>setMode("login"));
   $("signupTab").addEventListener("click",()=>setMode("signup"));
 
-  async function init() {
-    if (!configured) {
-      showMessage("authMessage","Configuration nécessaire : ajoute l'URL et la clé anon de ton projet Supabase dans le code (section SUPABASE_URL / SUPABASE_ANON_KEY).");
-      $("authSubmit").disabled = true;
-      return;
-    }
-    supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
-      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
-    });
-    const {data:{session}} = await supabaseClient.auth.getSession();
-    if (session) await enterApp(session.user);
+  async function init(){
+    if(!configured){showMessage("authMessage","Configuration nécessaire : ajoute l'URL et la clé publishable de ton projet Supabase.");$("authSubmit").disabled=true;return}
+    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    if(session)await enterApp(session.user);
   }
 
   $("authForm").addEventListener("submit",async e=>{
-    e.preventDefault(); clearMessage("authMessage");
-    if (!supabaseClient) return;
-    const username = $("username").value.trim().toLowerCase();
-    const password = $("password").value;
-    if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
-      showMessage("authMessage","Le pseudo doit contenir 3 à 24 caractères : lettres sans accent, chiffres, _ ou -."); return;
-    }
-    if (password.length < 6) { showMessage("authMessage","Choisis un mot de passe d'au moins 6 caractères."); return; }
-    $("authSubmit").disabled = true;
-    $("authSubmit").textContent = "Patiente...";
-    try {
-      if (mode==="signup") {
-        const {data,error} = await supabaseClient.auth.signUp({
-          email:usernameEmail(username), password,
-          options:{data:{username}}
-        });
-        if (error) throw error;
-        if (!data.session) {
-          showMessage("authMessage","Compte créé. Si la connexion n'est pas automatique, désactive la confirmation email dans Supabase puis reconnecte-toi.","success");
-        } else {
-          await enterApp(data.user);
-        }
-      } else {
-        const {data,error} = await supabaseClient.auth.signInWithPassword({
-          email:usernameEmail(username), password
-        });
-        if (error) throw error;
-        await enterApp(data.user);
+    e.preventDefault();clearMessage("authMessage");if(!supabaseClient)return;
+    const username=$("username").value.trim().toLowerCase(),password=$("password").value;
+    if(!/^[a-z0-9_-]{3,24}$/.test(username)){showMessage("authMessage","Le pseudo doit contenir 3 à 24 caractères : lettres sans accent, chiffres, _ ou -.");return}
+    if(password.length<6){showMessage("authMessage","Choisis un mot de passe d'au moins 6 caractères.");return}
+    $("authSubmit").disabled=true;$("authSubmit").textContent="Patiente...";
+    try{
+      if(mode==="signup"){
+        const {data,error}=await supabaseClient.auth.signUp({email:usernameEmail(username),password,options:{data:{username}}});
+        if(error)throw error;
+        if(!data.session)showMessage("authMessage","Compte créé. Si la connexion n'est pas automatique, vérifie que la confirmation email est désactivée dans Supabase, puis reconnecte-toi.","success");
+        else await enterApp(data.user);
+      }else{
+        const {data,error}=await supabaseClient.auth.signInWithPassword({email:usernameEmail(username),password});
+        if(error)throw error;await enterApp(data.user);
       }
-    } catch(err) {
-      const msg = String(err.message||"");
-      if (msg.toLowerCase().includes("duplicate") || msg.toLowerCase().includes("unique")) {
-        showMessage("authMessage","Ce nom d'utilisateur est déjà utilisé.");
-      } else if (mode==="login") {
-        showMessage("authMessage","Connexion impossible. Vérifie ton pseudo et ton mot de passe.");
-      } else {
-        showMessage("authMessage",msg || "Impossible de créer le compte.");
-      }
-    } finally {
-      $("authSubmit").disabled = false;
-      $("authSubmit").textContent = mode==="login" ? "Se connecter" : "Créer mon compte";
-    }
+    }catch(err){
+      const msg=String(err.message||"");
+      if(msg.toLowerCase().includes("duplicate")||msg.toLowerCase().includes("unique"))showMessage("authMessage","Ce nom d'utilisateur est déjà utilisé.");
+      else if(mode==="login")showMessage("authMessage","Connexion impossible. Vérifie ton pseudo et ton mot de passe.");
+      else showMessage("authMessage",msg||"Impossible de créer le compte.");
+    }finally{$("authSubmit").disabled=false;$("authSubmit").textContent=mode==="login"?"Se connecter":"Créer mon compte"}
   });
 
-  async function enterApp(user) {
-    currentUser = user;
-    $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
-    $("whoami").textContent = user.user_metadata?.username || "Mon compte";
-    await loadGoals();
+  async function enterApp(user){
+    currentUser=user;$("authView").classList.add("hidden");$("appView").classList.remove("hidden");
+    $("whoami").textContent=user.user_metadata?.username||"Mon compte";await loadGoals();
   }
-
   $("logoutBtn").addEventListener("click",async()=>{
-    await supabaseClient.auth.signOut();
-    currentUser=null; goals=[];
-    $("appView").classList.add("hidden"); $("authView").classList.remove("hidden");
-    $("password").value="";
+    await supabaseClient.auth.signOut();currentUser=null;goals=[];
+    $("appView").classList.add("hidden");$("authView").classList.remove("hidden");$("password").value="";
   });
 
-  async function loadGoals() {
-    const {data,error} = await supabaseClient.from("goals")
-      .select("id,name,target,unit,start_date,end_date,initial_progress,created_at,progress_logs(id,amount,log_date)")
-      .order("created_at",{ascending:false});
-    if (error) { alert("Impossible de charger les objectifs : "+error.message); return; }
-    goals = (data||[]).map(g=>({...g,logs:g.progress_logs||[]}));
-    render();
+  async function loadGoals(){
+    const {data,error}=await supabaseClient.from("goals").select("id,name,target,unit,start_date,end_date,initial_progress,created_at,progress_logs(id,amount,log_date)").order("created_at",{ascending:false});
+    if(error){alert("Impossible de charger les objectifs : "+error.message);return}
+    goals=(data||[]).map(g=>({...g,logs:g.progress_logs||[]}));render();
   }
 
-  function openGoalForm(goal=null) {
-    editingGoalId = goal?.id || null;
-    $("formTitle").textContent = goal ? "Modifier l'objectif" : "Créer un objectif";
-    $("saveGoalBtn").textContent = goal ? "Enregistrer" : "Créer l'objectif";
-    $("goalName").value = goal?.name || "";
-    $("goalTarget").value = goal?.target ?? "";
-    $("goalUnit").value = goal?.unit || "";
-    $("goalInitial").value = goal?.initial_progress ?? 0;
-    $("goalStart").value = goal?.start_date || today();
-    $("goalEnd").value = goal?.end_date || today().slice(0,4)+"-12-31";
-    $("goalFormPanel").classList.remove("hidden");
-    clearMessage("goalMessage");
-    $("goalFormPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  }
-  function closeGoalForm() { $("goalFormPanel").classList.add("hidden"); editingGoalId=null; }
-  $("newGoalBtn").addEventListener("click",()=>openGoalForm());
-  $("cancelGoalBtn").addEventListener("click",closeGoalForm);
-
-  $("goalForm").addEventListener("submit",async e=>{
-    e.preventDefault(); clearMessage("goalMessage");
-    const payload = {
-      name:$("goalName").value.trim(),
-      target:Number($("goalTarget").value),
-      unit:$("goalUnit").value.trim(),
-      initial_progress:Number($("goalInitial").value),
-      start_date:$("goalStart").value,
-      end_date:$("goalEnd").value
-    };
-    if (!payload.name || !payload.unit || !Number.isFinite(payload.target) || payload.target<=0 ||
-        !Number.isFinite(payload.initial_progress) || payload.initial_progress<0 ||
-        !payload.start_date || !payload.end_date || payload.end_date<payload.start_date) {
-      showMessage("goalMessage","Vérifie les champs et les dates."); return;
-    }
-    $("saveGoalBtn").disabled=true;
-    try {
-      let result;
-      if (editingGoalId) {
-        result = await supabaseClient.from("goals").update(payload).eq("id",editingGoalId);
-      } else {
-        result = await supabaseClient.from("goals").insert(payload);
-      }
-      if (result.error) throw result.error;
-      closeGoalForm(); await loadGoals();
-    } catch(err) { showMessage("goalMessage",err.message||"Erreur lors de l'enregistrement."); }
-    finally { $("saveGoalBtn").disabled=false; }
-  });
-
-  function stats(g) {
+  function stats(g){
     const totalDays=dayDiff(g.start_date,g.end_date)+1;
     const elapsed=Math.max(0,Math.min(totalDays,dayDiff(g.start_date,today())+1));
     const logged=(g.logs||[]).reduce((sum,l)=>sum+Number(l.amount),0);
     const total=Number(g.initial_progress)+logged;
     const expected=Number(g.target)*elapsed/totalDays;
     const remainingDays=Math.max(0,totalDays-elapsed);
-    return {
-      totalDays,elapsed,total,logged,percent:total/Number(g.target)*100,
-      expected,diff:total-expected,actualAvg:elapsed?total/elapsed:0,
-      targetAvg:Number(g.target)/totalDays,
-      requiredAvg:remainingDays?Math.max(0,Number(g.target)-total)/remainingDays:0
-    };
+    return {totalDays,elapsed,total,logged,percent:total/Number(g.target)*100,expected,diff:total-expected,
+      actualAvg:elapsed?total/elapsed:0,targetAvg:Number(g.target)/totalDays,
+      requiredAvg:remainingDays?Math.max(0,Number(g.target)-total)/remainingDays:0,remainingDays};
   }
 
-  async function addProgress(id) {
-    const g=goals.find(x=>x.id===id);
-    const raw=prompt("Combien de "+g.unit+" as-tu réalisés ?");
-    if (raw===null) return;
-    const amount=Number(raw);
-    if (!Number.isFinite(amount)||amount<=0) { alert("Entre une quantité positive."); return; }
-    const date=prompt("Date de réalisation (AAAA-MM-JJ) :",today());
-    if (!date) return;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<g.start_date||date>g.end_date||date>today()||Number.isNaN(Date.parse(date+"T00:00:00"))) {
-      alert("Date invalide ou en dehors de la période de l'objectif."); return;
+  function getStatus(g,s){
+    if(today()<g.start_date)return {kind:"neutral",label:"À venir",message:"Cet objectif n'a pas encore commencé."};
+    if(s.total>=Number(g.target))return {kind:"ahead",label:"Objectif atteint",message:"Bravo, tu as atteint ou dépassé ton objectif !"};
+    if(today()>g.end_date)return {kind:"late",label:"Non atteint",message:"La période est terminée et l'objectif n'est pas encore atteint."};
+    if(s.diff>0)return {kind:"ahead",label:"En avance",message:"Tu es en avance de "+fmt(s.diff)+" "+g.unit+" sur la progression prévue à ce jour."};
+    if(s.diff<0)return {kind:"late",label:"En retard",message:"Tu es en retard de "+fmt(-s.diff)+" "+g.unit+" sur la progression prévue à ce jour."};
+    return {kind:"neutral",label:"Dans les temps",message:"Tu es exactement dans les temps par rapport à ton rythme cible."};
+  }
+
+  function openGoalForm(goal=null){
+    editingGoalId=goal?.id||null;$("formTitle").textContent=goal?"Modifier l'objectif":"Créer un objectif";
+    $("saveGoalBtn").textContent=goal?"Enregistrer":"Créer l'objectif";
+    $("goalName").value=goal?.name||"";$("goalTarget").value=goal?.target??"";$("goalUnit").value=goal?.unit||"";
+    $("goalInitial").value=goal?.initial_progress??0;$("goalStart").value=goal?.start_date||today();
+    $("goalEnd").value=goal?.end_date||today().slice(0,4)+"-12-31";
+    $("goalFormPanel").classList.remove("hidden");clearMessage("goalMessage");
+    $("goalFormPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function closeGoalForm(){$("goalFormPanel").classList.add("hidden");editingGoalId=null}
+  $("newGoalBtn").addEventListener("click",()=>openGoalForm());
+  $("cancelGoalBtn").addEventListener("click",closeGoalForm);
+
+  $("goalForm").addEventListener("submit",async e=>{
+    e.preventDefault();clearMessage("goalMessage");
+    const payload={name:$("goalName").value.trim(),target:Number($("goalTarget").value),unit:$("goalUnit").value.trim(),
+      initial_progress:Number($("goalInitial").value),start_date:$("goalStart").value,end_date:$("goalEnd").value};
+    if(!payload.name||!payload.unit||!Number.isFinite(payload.target)||payload.target<=0||
+      !Number.isFinite(payload.initial_progress)||payload.initial_progress<0||!payload.start_date||!payload.end_date||payload.end_date<payload.start_date){
+      showMessage("goalMessage","Vérifie les champs et les dates.");return;
     }
-    const {data:existing,error:findError}=await supabaseClient.from("progress_logs")
-      .select("id,amount").eq("goal_id",id).eq("log_date",date).maybeSingle();
-    if (findError) { alert(findError.message); return; }
+    $("saveGoalBtn").disabled=true;
+    try{
+      const result=editingGoalId?await supabaseClient.from("goals").update(payload).eq("id",editingGoalId):await supabaseClient.from("goals").insert(payload);
+      if(result.error)throw result.error;closeGoalForm();await loadGoals();
+    }catch(err){showMessage("goalMessage",err.message||"Erreur lors de l'enregistrement.")}
+    finally{$("saveGoalBtn").disabled=false}
+  });
+
+  async function addProgress(id){
+    const g=goals.find(x=>x.id===id);if(!g)return;
+    const raw=prompt("Combien de "+g.unit+" as-tu réalisés ?");if(raw===null)return;
+    const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0){alert("Entre une quantité positive.");return}
+    const date=prompt("Date de réalisation (AAAA-MM-JJ) :",today());if(!date)return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<g.start_date||date>g.end_date||date>today()||Number.isNaN(Date.parse(date+"T00:00:00"))){alert("Date invalide ou en dehors de la période de l'objectif.");return}
+    const {data:existing,error:findError}=await supabaseClient.from("progress_logs").select("id,amount").eq("goal_id",id).eq("log_date",date).maybeSingle();
+    if(findError){alert(findError.message);return}
     let result;
-    if (existing) result=await supabaseClient.from("progress_logs").update({amount:Number(existing.amount)+amount}).eq("id",existing.id);
+    if(existing)result=await supabaseClient.from("progress_logs").update({amount:Number(existing.amount)+amount}).eq("id",existing.id);
     else result=await supabaseClient.from("progress_logs").insert({goal_id:id,amount,log_date:date});
-    if (result.error) { alert("Erreur : "+result.error.message); return; }
-    await loadGoals();
+    if(result.error){alert("Erreur : "+result.error.message);return}
+    await loadGoals();openDetails(id);
   }
 
-  async function deleteGoal(id) {
-    if (!confirm("Supprimer cet objectif et tout son historique ?")) return;
+  async function deleteGoal(id){
+    if(!confirm("Supprimer cet objectif et tout son historique ?"))return;
     const {error}=await supabaseClient.from("goals").delete().eq("id",id);
-    if (error) alert(error.message); else await loadGoals();
+    if(error)alert(error.message);else{closeDetails();await loadGoals()}
   }
-  async function deleteLog(id) {
-    if (!confirm("Supprimer cette entrée de progression ?")) return;
+  async function deleteLog(id){
+    if(!confirm("Supprimer cette entrée de progression ?"))return;
     const {error}=await supabaseClient.from("progress_logs").delete().eq("id",id);
-    if (error) alert(error.message); else await loadGoals();
+    if(error)alert(error.message);else{await loadGoals();if(activeGoalId)openDetails(activeGoalId)}
   }
 
-  function render() {
+  function render(){
     $("totalGoals").textContent=goals.length;
-    const done=goals.filter(g=>stats(g).total>=Number(g.target)).length;
-    $("completedGoals").textContent=done;
+    $("completedGoals").textContent=goals.filter(g=>stats(g).total>=Number(g.target)).length;
     $("globalProgress").textContent=goals.length?Math.round(goals.reduce((a,g)=>a+Math.min(100,Math.max(0,stats(g).percent)),0)/goals.length)+"%":"0%";
-    if (!goals.length) {
-      $("goalsContainer").innerHTML='<div class="empty"><h3>Aucun objectif pour le moment</h3><p>Crée ton premier objectif pour commencer.</p><button id="emptyCreate">Créer un objectif</button></div>';
-      $("emptyCreate").addEventListener("click",()=>openGoalForm()); return;
+    if(!goals.length){
+      $("goalsContainer").innerHTML='<div class="empty"><h3>Aucun objectif pour le moment</h3><p style="margin:8px 0 16px">Crée ton premier objectif pour commencer.</p><button id="emptyCreate">Créer un objectif</button></div>';
+      $("emptyCreate").addEventListener("click",()=>openGoalForm());return;
     }
     $("goalsContainer").innerHTML=goals.map(g=>{
-      const s=stats(g),pct=Math.min(100,Math.max(0,s.percent)),diff=Math.round(s.diff);
-      let status="",cls="neutral";
-      if(today()<g.start_date) status="Objectif à venir.";
-      else if(today()>g.end_date) {status=s.total>=g.target?"Objectif atteint !":"Période terminée. Objectif non atteint.";cls=s.total>=g.target?"":"late";}
-      else if(diff>0){status="En avance de "+fmt(diff)+" "+safeText(g.unit)+" ("+(s.diff/g.target*100).toFixed(1)+"% de l'objectif).";cls="";}
-      else if(diff<0){status="En retard de "+fmt(-diff)+" "+safeText(g.unit)+" ("+Math.abs(s.diff/g.target*100).toFixed(1)+"% de l'objectif).";cls="late";}
-      else status="Tu es exactement dans les temps !";
-      const logs=[...(g.logs||[])].sort((a,b)=>b.log_date.localeCompare(a.log_date)).map(l=>
-        `<div class="history-row"><span>${safeText(l.log_date.split("-").reverse().join("/"))} · +${fmt(l.amount)} ${safeText(g.unit)}</span><button class="small danger" data-delete-log="${l.id}">×</button></div>`
-      ).join("");
-      return `<article class="goal">
-        <div class="goal-head"><div><div class="goal-name">${safeText(g.name)}</div><div class="date">${safeText(g.start_date)} → ${safeText(g.end_date)}</div></div><button class="small danger" data-delete-goal="${g.id}">Supprimer</button></div>
-        <div class="percent">${pct.toFixed(1)}%</div><div class="track"><div class="fill" style="width:${pct}%"></div></div>
-        <p class="muted">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)} <span class="hint">(dont ${fmt(g.initial_progress)} au départ)</span></p>
-        <div class="metrics">
-          <div class="metric"><small>Moyenne réelle / jour écoulé</small><strong>${s.actualAvg.toFixed(1)}</strong></div>
-          <div class="metric"><small>Moyenne cible / jour</small><strong>${s.targetAvg.toFixed(1)}</strong></div>
-          <div class="metric"><small>Moyenne nécessaire / jour restant</small><strong>${s.requiredAvg.toFixed(1)}</strong></div>
-          <div class="metric"><small>Progression attendue aujourd'hui</small><strong>${(s.expected/g.target*100).toFixed(1)}%</strong></div>
-        </div>
-        <div class="status ${cls}">${status}</div>
-        <div class="actions"><button data-add="${g.id}">+ Ajouter une progression</button><button class="secondary" data-edit="${g.id}">Modifier</button><button class="secondary" data-history="${g.id}">Historique (${g.logs.length})</button></div>
-        <div class="history hidden" id="history-${g.id}"><strong>Historique</strong>${g.initial_progress>0?`<div class="history-row"><span>Progression initiale</span><span>+${fmt(g.initial_progress)} ${safeText(g.unit)}</span></div>`:""}${logs||'<p class="muted">Aucune entrée quotidienne.</p>'}</div>
+      const s=stats(g),status=getStatus(g,s),pct=Math.min(100,Math.max(0,s.percent));
+      return `<article class="goal-card ${status.kind}" data-open-goal="${g.id}" tabindex="0" role="button" aria-label="Ouvrir les détails de ${safeText(g.name)}">
+        <div class="goal-top"><div class="goal-name">${safeText(g.name)}</div><span class="status-pill ${status.kind}">${status.label}</span></div>
+        <div class="card-progress"><div class="card-percent">${pct.toFixed(1).replace(".",",")}%</div><div class="card-total">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)}</div></div>
+        <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+        <div class="card-hint">Du ${safeText(g.start_date.split("-").reverse().join("/"))} au ${safeText(g.end_date.split("-").reverse().join("/"))} · Cliquer pour voir les détails</div>
       </article>`;
     }).join("");
-    $("goalsContainer").querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addProgress(b.dataset.add)));
-    $("goalsContainer").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openGoalForm(goals.find(g=>g.id===b.dataset.edit))));
-    $("goalsContainer").querySelectorAll("[data-delete-goal]").forEach(b=>b.addEventListener("click",()=>deleteGoal(b.dataset.deleteGoal)));
-    $("goalsContainer").querySelectorAll("[data-delete-log]").forEach(b=>b.addEventListener("click",()=>deleteLog(b.dataset.deleteLog)));
-    $("goalsContainer").querySelectorAll("[data-history]").forEach(b=>b.addEventListener("click",()=> $("history-"+b.dataset.history).classList.toggle("hidden")));
+    $("goalsContainer").querySelectorAll("[data-open-goal]").forEach(card=>{
+      card.addEventListener("click",()=>openDetails(card.dataset.openGoal));
+      card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDetails(card.dataset.openGoal)}});
+    });
   }
 
+  function openDetails(id){
+    const g=goals.find(x=>x.id===id);if(!g)return;
+    activeGoalId=id;const s=stats(g),status=getStatus(g,s),pct=Math.min(100,Math.max(0,s.percent));
+    $("modalTitle").textContent=g.name;
+    $("modalDates").textContent=g.start_date.split("-").reverse().join("/")+" → "+g.end_date.split("-").reverse().join("/");
+    const logs=[...(g.logs||[])].sort((a,b)=>a.log_date.localeCompare(b.log_date));
+    const logRows=[...logs].reverse().map(l=>`<div class="history-row"><span>${l.log_date.split("-").reverse().join("/")} · +${fmt(l.amount)} ${safeText(g.unit)}</span><button class="small danger" data-delete-log="${l.id}">Supprimer</button></div>`).join("");
+    $("modalContent").innerHTML=`
+      <div class="detail-hero">
+        <div class="detail-hero-top"><span class="status-pill ${status.kind}">${status.label}</span><span class="detail-total">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)}</span></div>
+        <div class="detail-percent">${pct.toFixed(1).replace(".",",")}%</div>
+        <div class="track"><div class="fill" style="width:${pct}%;background:${status.kind==="ahead"?"var(--green)":status.kind==="late"?"var(--red)":"var(--blue)"}"></div></div>
+        <div class="detail-status ${status.kind}">${status.message}</div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-item"><span>Progression totale</span><strong>${fmt(s.total)} ${safeText(g.unit)}</strong></div>
+        <div class="detail-item"><span>Progression déjà effectuée au départ</span><strong>${fmt(g.initial_progress)} ${safeText(g.unit)}</strong></div>
+        <div class="detail-item"><span>Moyenne réelle / jour écoulé</span><strong>${s.actualAvg.toFixed(1)} ${safeText(g.unit)}</strong></div>
+        <div class="detail-item"><span>Moyenne cible / jour</span><strong>${s.targetAvg.toFixed(1)} ${safeText(g.unit)}</strong></div>
+        <div class="detail-item"><span>Moyenne nécessaire / jour restant</span><strong>${s.requiredAvg.toFixed(1)} ${safeText(g.unit)}</strong></div>
+        <div class="detail-item"><span>Progression attendue aujourd'hui</span><strong>${(s.expected/Number(g.target)*100).toFixed(1)}%</strong></div>
+        <div class="detail-item"><span>Progression enregistrée dans l'historique</span><strong>${fmt(s.logged)} ${safeText(g.unit)}</strong></div>
+        <div class="detail-item"><span>Jours écoulés / durée totale</span><strong>${s.elapsed} / ${s.totalDays}</strong></div>
+        <div class="detail-item"><span>Jours restants</span><strong>${s.remainingDays}</strong></div>
+        <div class="detail-item"><span>Écart avec le rythme prévu</span><strong>${s.diff>=0?"+":""}${fmt(s.diff)} ${safeText(g.unit)}</strong></div>
+      </div>
+      <div class="chart-panel"><div class="chart-title">Historique de progression quotidienne</div><div class="hint" style="margin-bottom:10px">Le graphique montre les quantités ajoutées chaque jour. La progression initiale est indiquée séparément.</div><div class="chart-wrap"><canvas id="progressChart" aria-label="Graphique de progression quotidienne"></canvas></div></div>
+      <div class="history"><h3>Historique détaillé</h3>
+        ${Number(g.initial_progress)>0?`<div class="history-row"><span>Progression initiale (avant le suivi)</span><strong>+${fmt(g.initial_progress)} ${safeText(g.unit)}</strong></div>`:""}
+        ${logRows||'<p class="hint" style="padding:10px 0">Aucune progression quotidienne enregistrée pour le moment.</p>'}
+      </div>
+      <div class="actions">
+        <button id="modalAddProgress">+ Ajouter une progression</button>
+        <button id="modalEditGoal" class="secondary">Modifier</button>
+        <button id="modalDeleteGoal" class="danger">Supprimer l'objectif</button>
+      </div>`;
+    $("detailModal").classList.remove("hidden");
+    $("modalAddProgress").addEventListener("click",()=>addProgress(id));
+    $("modalEditGoal").addEventListener("click",()=>{closeDetails();openGoalForm(goals.find(x=>x.id===id))});
+    $("modalDeleteGoal").addEventListener("click",()=>deleteGoal(id));
+    $("modalContent").querySelectorAll("[data-delete-log]").forEach(b=>b.addEventListener("click",()=>deleteLog(b.dataset.deleteLog)));
+    drawChart(logs,g);
+  }
+
+  function drawChart(logs,g){
+    const canvas=$("progressChart");if(!canvas||!window.Chart)return;
+    if(activeChart){activeChart.destroy();activeChart=null}
+    const labels=logs.map(l=>l.log_date.split("-").reverse().join("/"));
+    const values=logs.map(l=>Number(l.amount));
+    activeChart=new Chart(canvas,{
+      type:"bar",
+      data:{labels,datasets:[{label:"Quantité réalisée",data:values,backgroundColor:"rgba(65,105,225,.72)",borderColor:"#4169e1",borderWidth:1,borderRadius:6}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmt(ctx.parsed.y)+" "+g.unit}}},
+        scales:{x:{ticks:{maxRotation:45,minRotation:0},grid:{display:false}},y:{beginAtZero:true,title:{display:true,text:g.unit},ticks:{precision:0}}}}
+    });
+  }
+
+  function closeDetails(){
+    $("detailModal").classList.add("hidden");
+    if(activeChart){activeChart.destroy();activeChart=null}
+    activeGoalId=null;
+  }
+  $("closeModal").addEventListener("click",closeDetails);
+  $("detailModal").addEventListener("click",e=>{if(e.target===$("detailModal"))closeDetails()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("detailModal").classList.contains("hidden"))closeDetails()});
+
   supabaseClient?.auth.onAuthStateChange((_event,session)=>{
-    if (!session && currentUser) {
-      currentUser=null; goals=[];
-      $("appView").classList.add("hidden"); $("authView").classList.remove("hidden");
-    }
+    if(!session&&currentUser){currentUser=null;goals=[];$("appView").classList.add("hidden");$("authView").classList.remove("hidden");closeDetails()}
   });
   init();
 })();
