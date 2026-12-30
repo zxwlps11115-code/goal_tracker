@@ -431,6 +431,29 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
     $("modalTitle").textContent=g.name;
     $("modalDates").textContent=g.start_date.split("-").reverse().join("/")+" → "+g.end_date.split("-").reverse().join("/");
     $("modalContent").innerHTML=`
+      <div class="detail-hero">
+        <div class="detail-hero-top">
+          <div>
+            <div class="detail-overline">Progression totale</div>
+            <div class="detail-percent">${pct.toFixed(1).replace(".",",")}%</div>
+            <div class="detail-total">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)} réalisés</div>
+          </div>
+          <span class="status-pill ${status.kind}">${status.label}</span>
+        </div>
+        <div class="detail-track-wrap">
+          <div class="track detail-track" role="img" aria-label="Progression réelle ${pct.toFixed(1)} %, progression attendue ${expectedPct.toFixed(1)} %">
+            <div class="fill" style="width:${pct}%;background:${fillColor}"></div>
+            <span class="expected-marker" style="left:${expectedPct}%;" title="Progression attendue : ${expectedPct.toFixed(1)} %"></span>
+          </div>
+        </div>
+        <div class="progress-legend">
+          <span class="legend-item"><span class="legend-fill" style="background:${fillColor}"></span>Progression réelle</span>
+          <span class="legend-item"><span class="legend-marker"></span>Progression attendue</span>
+        </div>
+        <div class="detail-actions">
+          <button id="modalAddProgress" class="primary-action">+ Ajouter une progression</button>
+        </div>
+      </div>
       <div class="chart-panel">
         <div class="chart-tabs" id="chartTabs" role="group" aria-label="Période du graphique">
           <button type="button" class="chart-tab active" data-period="week" aria-pressed="true">Semaine</button>
@@ -458,30 +481,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
           <canvas id="progressChart" tabindex="0" aria-label="Graphique des progressions. Utilise les flèches gauche et droite pour sélectionner une barre."></canvas>
           <div class="chart-tooltip" id="chartTooltip" role="status" aria-live="polite"></div>
         </div>
-        <div class="chart-average-note" id="chartAverageNote">La ligne pointillée représente la moyenne réelle, jours à zéro inclus.</div>
-      </div>
-      <div class="detail-hero">
-        <div class="detail-hero-top">
-          <div>
-            <div class="detail-overline">Progression totale</div>
-            <div class="detail-percent">${pct.toFixed(1).replace(".",",")}%</div>
-            <div class="detail-total">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)} réalisés</div>
-          </div>
-          <span class="status-pill ${status.kind}">${status.label}</span>
-        </div>
-        <div class="detail-track-wrap">
-          <div class="track detail-track" role="img" aria-label="Progression réelle ${pct.toFixed(1)} %, progression attendue ${expectedPct.toFixed(1)} %">
-            <div class="fill" style="width:${pct}%;background:${fillColor}"></div>
-            <span class="expected-marker" style="left:${expectedPct}%;" title="Progression attendue : ${expectedPct.toFixed(1)} %"></span>
-          </div>
-        </div>
-        <div class="progress-legend">
-          <span class="legend-item"><span class="legend-fill" style="background:${fillColor}"></span>Progression réelle</span>
-          <span class="legend-item"><span class="legend-marker"></span>Progression attendue</span>
-        </div>
-        <div class="detail-actions">
-          <button id="modalAddProgress" class="primary-action">+ Ajouter une progression</button>
-        </div>
+        <div class="chart-average-note" id="chartAverageNote">La ligne pointillée représente la moyenne par séance.</div>
       </div>
       <div class="detail-metrics" aria-label="Informations complémentaires sur l'objectif">
         <div class="metric-cell"><span class="metric-label">Reste à effectuer</span><strong class="metric-value">${fmt(remaining)} ${safeText(g.unit)}</strong></div>
@@ -617,7 +617,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
     if($("chartTooltip"))$("chartTooltip").classList.remove("visible");
 
     const anchor=dateFromKey(chartAnchorDate);
-    let periodStart,periodEnd,periodName,rangeText,rows=[],averageDivisor=1,averageUnit="/ j";
+    let periodStart,periodEnd,periodName,rangeText,rows=[],averageDivisor=0,averageUnit="/ séance";
     const dailyTotals={},monthlyTotals={},yearlyTotals={};
     (logs||[]).forEach(log=>{
       if(log.log_date<g.start_date||log.log_date>lastDate)return;
@@ -635,6 +635,11 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       return (b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth())+1;
     };
     const dayCountBetween=(start,end)=>end<start?0:dayDiff(start,end)+1;
+    const averagePerSession=(start,end)=>{
+      const sessions=Object.entries(dailyTotals).filter(([key,value])=>key>=start&&key<=end&&value>0);
+      const total=sessions.reduce((sum,[,value])=>sum+value,0);
+      return {count:sessions.length,average:sessions.length?total/sessions.length:0};
+    };
     const monthNames=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
     const fullMonthNames=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
     let periodTotal=0,dailyAverage=0,averageValue=0;
@@ -650,9 +655,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
         rows.push({key,value:dailyTotals[key]||0,label:["lun.","mar.","mer.","jeu.","ven.","sam.","dim."][i],title:d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})});
       }
       periodTotal=sumDailyRange(validStart,validEnd);
-      averageDivisor=dayCountBetween(validStart,validEnd);
+      const sessionAverage=averagePerSession(validStart,validEnd);
+      averageDivisor=sessionAverage.count;
       rangeText=shortDate(pStart)+" – "+shortDate(pEnd);
-      dailyAverage=averageDivisor?periodTotal/averageDivisor:0;averageValue=dailyAverage;
+      averageValue=sessionAverage.average;
     }else if(selectedChartPeriod==="month"){
       periodName="Mois";
       periodStart=new Date(anchor.getFullYear(),anchor.getMonth(),1);
@@ -668,9 +674,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
         rows.push({key,value:dailyTotals[key]||0,label:String(i),title:d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})});
       }
       periodTotal=sumDailyRange(validStart,validEnd);
-      averageDivisor=dayCountBetween(validStart,validEnd);
+      const sessionAverage=averagePerSession(validStart,validEnd);
+      averageDivisor=sessionAverage.count;
       rangeText=longDate(pStart)+" – "+longDate(pEnd);
-      dailyAverage=averageDivisor?periodTotal/averageDivisor:0;averageValue=dailyAverage;
+      averageValue=sessionAverage.average;
     }else if(selectedChartPeriod==="year"){
       periodName="Année";
       const year=anchor.getFullYear();
@@ -683,10 +690,11 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       const yearEnd=String(year)+"-12-31";
       const validEnd=lastDate<yearEnd?lastDate:yearEnd;
       periodTotal=rows.reduce((sum,row)=>sum+row.value,0);
-      // Même sur les barres mensuelles, la ligne conserve la moyenne réellement faite par jour.
-      averageDivisor=dayCountBetween(validStart,validEnd);
-      averageValue=averageDivisor?periodTotal/averageDivisor:0;
-      rangeText=String(year);averageUnit="/ j";
+      // La moyenne est calculée uniquement sur les dates ayant une séance.
+      const sessionAverage=averagePerSession(validStart,validEnd);
+      averageDivisor=sessionAverage.count;
+      averageValue=sessionAverage.average;
+      rangeText=String(year);averageUnit="/ séance";
     }else{
       periodName="Tout";
       const firstYear=Number(g.start_date.slice(0,4)),lastYear=Number(lastDate.slice(0,4));
@@ -696,9 +704,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
         rows.push({key,value:yearlyTotals[key]||0,label:key,title:"Année "+key});
       }
       periodTotal=rows.reduce((sum,row)=>sum+row.value,0);
-      averageDivisor=dayCountBetween(g.start_date,lastDate);
+      // En vue Tout, la moyenne est annuelle : total général / nombre d'années affichées.
+      averageDivisor=rows.length;
       averageValue=averageDivisor?periodTotal/averageDivisor:0;
-      rangeText="Tout l'historique";averageUnit="/ j";
+      rangeText="Tout l'historique";averageUnit="/ année";
     }
     if(!rows.length)rows=[{key:chartAnchorDate,value:0,label:"",title:longDate(chartAnchorDate)}];
     if(selectedChartPeriod==="week"||selectedChartPeriod==="month")periodTotal=rows.reduce((sum,row)=>sum+row.value,0);
@@ -706,7 +715,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
     $("chartPeriodLabel").textContent="Total "+(selectedChartPeriod==="all"?"général":selectedChartPeriod==="week"?"de la semaine":selectedChartPeriod==="month"?"du mois":"de l'année");
     $("chartPeriodTotal").textContent=fmt(periodTotal);
     $("chartPeriodRange").textContent=rangeText;
-    $("chartAverageNote").textContent="Moyenne réelle par jour, journées sans progression incluses.";
+    $("chartAverageNote").textContent=selectedChartPeriod==="all"?"Moyenne par année : total général divisé par le nombre d'années de l'historique.":"Moyenne par séance : seules les journées avec une progression sont comptabilisées.";
 
     const gStart=periodStartKey(g.start_date,selectedChartPeriod==="all"?"year":selectedChartPeriod);
     const gLatest=periodStartKey(lastDate,selectedChartPeriod==="all"?"year":selectedChartPeriod);
@@ -724,6 +733,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
     let selectedIndex=-1,pinned=false;
     const tooltip=$("chartTooltip");
     const baseBorders=rows.map(()=>0),baseBorderColors=rows.map(()=>chartColor);
+    const baseBackgroundColors=rows.map(()=>chartColor);
     const dataValues=rows.map(row=>row.value);
     const maxValue=Math.max(1,...dataValues,averageValue);
 
@@ -731,8 +741,9 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       if(!activeChart||index<0||index>=rows.length)return;
       selectedIndex=index;if(shouldPin)pinned=true;
       const dataset=activeChart.data.datasets[0];
-      dataset.borderWidth=rows.map((_,i)=>i===selectedIndex?2:0);
-      dataset.borderColor=rows.map((_,i)=>i===selectedIndex?"#172033":chartColor);
+      dataset.backgroundColor=rows.map((_,i)=>i===selectedIndex?"#111111":chartColor);
+      dataset.borderWidth=baseBorders;
+      dataset.borderColor=baseBorderColors;
       activeChart.update("none");
       const bar=activeChart.getDatasetMeta(0).data[index];
       const point=bar.getProps(["x","y"],true);
@@ -745,9 +756,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       tooltip.classList.add("visible");
     }
     function clearSelection(){
-      if(pinned)return;
       selectedIndex=-1;
-      if(activeChart){const dataset=activeChart.data.datasets[0];dataset.borderWidth=baseBorders;dataset.borderColor=baseBorderColors;activeChart.update("none");}
+      if(activeChart){const dataset=activeChart.data.datasets[0];dataset.backgroundColor=baseBackgroundColors;dataset.borderWidth=baseBorders;dataset.borderColor=baseBorderColors;activeChart.update("none");}
       tooltip.classList.remove("visible");
     }
 
@@ -783,7 +793,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       type:"bar",
       data:{labels:rows.map(row=>row.label),datasets:[{
         label:"Quantité réalisée",data:dataValues,
-        backgroundColor:chartColor,borderColor:baseBorderColors,borderWidth:baseBorders,
+        backgroundColor:baseBackgroundColors,borderColor:baseBorderColors,borderWidth:baseBorders,
+        hoverBackgroundColor:"#111111",hoverBorderColor:chartColor,hoverBorderWidth:0,
         borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0},borderSkipped:"bottom",
         barPercentage:selectedChartPeriod==="month"?.72:.76,categoryPercentage:.82,maxBarThickness:34
       }]},
@@ -795,7 +806,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
         plugins:{legend:{display:false},tooltip:{enabled:false}},
         onHover:(event,elements)=>{
           if(event.native?.type==="mouseout"){
-            if(!pinned)clearSelection();
+            pinned=false;
+            clearSelection();
             return;
           }
           if(elements&&elements.length&&!pinned){
@@ -825,7 +837,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       if(elements.length){updateSelection(elements[0].index,true);}
       else{
         pinned=false;tooltip.classList.remove("visible");selectedIndex=-1;
-        const dataset=activeChart.data.datasets[0];dataset.borderWidth=baseBorders;dataset.borderColor=baseBorderColors;activeChart.update("none");
+        const dataset=activeChart.data.datasets[0];dataset.backgroundColor=baseBackgroundColors;dataset.borderWidth=baseBorders;dataset.borderColor=baseBorderColors;activeChart.update("none");
       }
     };
     canvas.addEventListener("click",clickHandler);
