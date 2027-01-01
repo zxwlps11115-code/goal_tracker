@@ -32,6 +32,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:15px;ma
 .stat{padding:18px 20px}.stat-label{color:var(--muted);font-size:13px}.stat-value{font-size:29px;font-weight:850;margin-top:5px}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 15px}
 .section-head h2{margin:0;font-size:21px}
+.completed-section-head{margin-top:34px}
 .goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .goal-card{background:var(--surface);border:1px solid var(--border);border-left:5px solid #aab3c2;border-radius:15px;padding:19px 20px;cursor:pointer;box-shadow:0 5px 18px rgba(24,39,75,.045);transition:transform .15s,box-shadow .15s}
 .goal-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
@@ -172,8 +173,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       <div id="goalMessage" class="message" role="status"></div>
     </form>
   </section>
-  <div class="section-head"><h2>Mes objectifs</h2><button id="newGoalBtn">+ Nouvel objectif</button></div>
+  <div class="section-head"><h2>Mes objectifs en cours</h2><button id="newGoalBtn">+ Nouvel objectif</button></div>
   <section id="goalsContainer" class="goals"><div class="empty">Chargement des objectifs...</div></section>
+  <div class="section-head completed-section-head"><h2>Objectifs atteints</h2></div>
+  <section id="completedGoalsContainer" class="goals"><div class="empty">Chargement des objectifs atteints...</div></section>
   <footer>Données privées enregistrées dans ton compte Supabase.</footer>
 </main>
 
@@ -536,16 +539,22 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
     }
   }
 
-  function render(){
-    $("totalGoals").textContent=goals.length;
-    $("completedGoals").textContent=goals.filter(g=>stats(g).total>=Number(g.target)).length;
-    $("globalProgress").textContent=goals.length
-      ?Math.round(goals.reduce((a,g)=>a+Math.min(100,Math.max(0,stats(g).percent)),0)/goals.length)+"%":"0%";
-    if(!goals.length){
-      $("goalsContainer").innerHTML='<div class="empty"><h3>Aucun objectif pour le moment</h3><p style="margin:8px 0 16px">Crée ton premier objectif pour commencer.</p><button id="emptyCreate">Créer un objectif</button></div>';
-      $("emptyCreate").addEventListener("click",()=>openGoalForm());return;
+  function isGoalCompleted(g){
+    return stats(g).total>=Number(g.target);
+  }
+
+  function renderGoalCards(containerId,items,emptyTitle,emptyDescription,allowCreate=false){
+    const container=$(containerId);
+    if(!items.length){
+      container.innerHTML=`<div class="empty"><h3>${emptyTitle}</h3>${emptyDescription?`<p style="margin:8px 0 0">${emptyDescription}</p>`:""}${allowCreate?'<p style="margin:8px 0 16px"><button id="emptyCreate">Créer un objectif</button></p>':""}</div>`;
+      if(allowCreate){
+        const createButton=$("emptyCreate");
+        if(createButton)createButton.addEventListener("click",()=>openGoalForm());
+      }
+      return;
     }
-    $("goalsContainer").innerHTML=goals.map(g=>{
+
+    container.innerHTML=items.map(g=>{
       const s=stats(g),status=getStatus(g,s),pct=Number.isFinite(s.percent)?Math.min(100,Math.max(0,s.percent)):0;
       return `<article class="goal-card ${status.kind}" data-open-goal="${safeText(g.id)}" tabindex="0" role="button" aria-label="Ouvrir les détails de ${safeText(g.name)}">
         <div class="goal-top"><div class="goal-name">${safeText(g.name)}</div><span class="status-pill ${status.kind}">${status.label}</span></div>
@@ -554,10 +563,36 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
         <div class="card-hint">Du ${safeText(g.start_date.split("-").reverse().join("/"))} au ${safeText(g.end_date.split("-").reverse().join("/"))} · Cliquer pour voir les détails</div>
       </article>`;
     }).join("");
-    $("goalsContainer").querySelectorAll("[data-open-goal]").forEach(card=>{
+
+    container.querySelectorAll("[data-open-goal]").forEach(card=>{
       card.addEventListener("click",()=>openDetails(card.dataset.openGoal));
       card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDetails(card.dataset.openGoal)}});
     });
+  }
+
+  function render(){
+    const completed=goals.filter(isGoalCompleted);
+    const inProgress=goals.filter(g=>!isGoalCompleted(g));
+
+    $("totalGoals").textContent=goals.length;
+    $("completedGoals").textContent=completed.length;
+    // La moyenne ne prend en compte que les objectifs qui ne sont pas encore atteints.
+    $("globalProgress").textContent=inProgress.length
+      ?Math.round(inProgress.reduce((sum,g)=>sum+Math.min(100,Math.max(0,stats(g).percent)),0)/inProgress.length)+"%":"—";
+
+    renderGoalCards(
+      "goalsContainer",
+      inProgress,
+      "Aucun objectif en cours",
+      "Crée un objectif pour commencer ta progression.",
+      true
+    );
+    renderGoalCards(
+      "completedGoalsContainer",
+      completed,
+      "Aucun objectif atteint pour le moment",
+      "Les objectifs que tu auras terminés apparaîtront ici."
+    );
   }
 
   function openDetails(id){
