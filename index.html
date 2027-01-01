@@ -191,7 +191,10 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
 (() => {
   const SUPABASE_URL = "https://bkufzogsqejhxwgpcemi.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_TmnwAzx3LCl_TpSHAQQDZQ_mATqncki";
+  // La clé publishable/anon est publique par conception. Ne jamais placer
+  // une clé service_role dans ce fichier ou dans le navigateur.
   const configured = SUPABASE_URL.startsWith("https://") &&
+    SUPABASE_ANON_KEY.length > 20 &&
     !SUPABASE_URL.includes("TON-PROJET") &&
     !SUPABASE_ANON_KEY.includes("COLLE_TA_CLE");
 
@@ -202,13 +205,26 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
 
   function showMessage(id,text,type="error"){const el=$(id);el.textContent=text;el.className="message "+type}
   function clearMessage(id){$(id).className="message";$(id).textContent=""}
-  function today(){const d=new Date(),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10)}
+  function today(){
+    const d=new Date();
+    const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+    return local.toISOString().slice(0,10);
+  }
   function fmt(n){return Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2})}
+  // Vérification calendaire locale : évite le décalage UTC qui rejetait
+  // certaines dates valides dans les fuseaux comme Europe/Paris.
+  function isValidDateKey(value){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+    const [year,month,day]=value.split("-").map(Number);
+    const date=new Date(year,month-1,day);
+    return date.getFullYear()===year && date.getMonth()===month-1 && date.getDate()===day;
+  }
   function safeText(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
   function dayDiff(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000)}
   function usernameEmail(name){return name.toLowerCase()+"@login.goaltracker.invalid"}
 
   function setMode(next){
+    if($("authSubmit").disabled)return;
     mode=next;
     $("loginTab").classList.toggle("secondary",mode!=="login");
     $("signupTab").classList.toggle("secondary",mode!=="signup");
@@ -219,71 +235,108 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
   $("loginTab").addEventListener("click",()=>setMode("login"));
   $("signupTab").addEventListener("click",()=>setMode("signup"));
 
+  function resetToLogin(){
+    currentUser=null;
+    goals=[];
+    closeDetails();
+    closeGoalForm();
+    $("appView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    $("password").value="";
+    $("username").value="";
+    $("goalsContainer").textContent="";
+  }
+
   async function init(){
     $("authView").classList.remove("hidden");
     $("appView").classList.add("hidden");
-    if(!configured || !window.supabase){
+    if(!configured || !window.supabase?.createClient){
       showMessage("authMessage","Configuration Supabase introuvable. Vérifie l'URL, la clé publique et le chargement de la bibliothèque.");
       $("authSubmit").disabled=true;
       return;
     }
-    // La session est conservée dans le stockage local de CE navigateur/profil.
-    // Elle n'est pas partagée avec les autres navigateurs ou profils distincts.
+
+    // La session est conservée dans le stockage local de ce navigateur.
     supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
       auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
     });
 
-    // Restaure uniquement la session déjà enregistrée dans ce navigateur.
-    const {data:{session},error}=await supabaseClient.auth.getSession();
-    if(error){
-      console.error("Erreur lors de la restauration de session :",error);
-      return;
-    }
-    if(session?.user){
-      await enterApp(session.user);
-    }
-
-    // Si la session expire ou est fermée, on revient à l'écran de connexion.
+    // Installer l'écouteur avant de restaurer la session pour éviter de manquer
+    // un événement de déconnexion pendant le chargement initial.
     supabaseClient.auth.onAuthStateChange((event,session)=>{
-      if(event==="SIGNED_OUT" || (!session && currentUser)){
-        currentUser=null;
-        goals=[];
-        closeDetails();
-        closeGoalForm();
-        $("appView").classList.add("hidden");
-        $("authView").classList.remove("hidden");
-        $("password").value="";
-        $("username").value="";
-      }
+      if(event==="SIGNED_OUT" || (!session && currentUser))resetToLogin();
     });
+
+    try{
+      const {data,error}=await supabaseClient.auth.getSession();
+      if(error)throw error;
+      if(data.session?.user)await enterApp(data.session.user);
+    }catch(err){
+      console.error("Erreur lors de la restauration de session :",err);
+      showMessage("authMessage","Impossible de restaurer la session. Recharge la page ou reconnecte-toi.");
+    }
   }
 
   $("authForm").addEventListener("submit",async e=>{
-    e.preventDefault();clearMessage("authMessage");if(!supabaseClient)return;
-    const username=$("username").value.trim().toLowerCase(),password=$("password").value;
-    if(!/^[a-z0-9_-]{3,24}$/.test(username)){showMessage("authMessage","Le pseudo doit contenir 3 à 24 caractères : lettres sans accent, chiffres, _ ou -.");return}
-    if(password.length<6){showMessage("authMessage","Choisis un mot de passe d'au moins 6 caractères.");return}
-    $("authSubmit").disabled=true;$("authSubmit").textContent="Patiente...";
+    e.preventDefault();
+    clearMessage("authMessage");
+    if(!supabaseClient)return;
+
+    const username=$("username").value.trim().toLowerCase();
+    const password=$("password").value;
+    const requestedMode=mode;
+    if(!/^[a-z0-9_-]{3,24}$/.test(username)){
+      showMessage("authMessage","Le pseudo doit contenir 3 à 24 caractères : lettres sans accent, chiffres, _ ou -.");
+      return;
+    }
+    if(password.length<6){
+      showMessage("authMessage","Le mot de passe doit contenir au moins 6 caractères.");
+      return;
+    }
+
+    $("authSubmit").disabled=true;
+    $("loginTab").disabled=true;
+    $("signupTab").disabled=true;
+    $("authSubmit").textContent="Connexion...";
     try{
-      if(mode==="signup"){
-        const {data,error}=await supabaseClient.auth.signUp({email:usernameEmail(username),password,options:{data:{username}}});
+      if(requestedMode==="signup"){
+        const {data,error}=await supabaseClient.auth.signUp({
+          email:usernameEmail(username),
+          password,
+          options:{data:{username}}
+        });
         if(error)throw error;
-        if(!data.session)showMessage("authMessage","Compte créé. Si la connexion n'est pas automatique, vérifie que la confirmation email est désactivée dans Supabase, puis reconnecte-toi.","success");
-        else await enterApp(data.user);
+        if(!data.session){
+          showMessage("authMessage","Compte créé. Avec les pseudos sans véritable adresse email, la confirmation email Supabase doit être désactivée. Reconnecte-toi ensuite.","success");
+        }else{
+          await enterApp(data.user);
+        }
       }else{
-        const {data,error}=await supabaseClient.auth.signInWithPassword({email:usernameEmail(username),password});
+        const {data,error}=await supabaseClient.auth.signInWithPassword({
+          email:usernameEmail(username),password
+        });
         if(error)throw error;
         await enterApp(data.user);
       }
     }catch(err){
-      const msg=String(err.message||"");
-      if(msg.toLowerCase().includes("duplicate")||msg.toLowerCase().includes("unique"))showMessage("authMessage","Ce nom d'utilisateur est déjà utilisé.");
-      else if(mode==="login")showMessage("authMessage","Connexion impossible. Vérifie ton pseudo et ton mot de passe.");
-      else showMessage("authMessage",msg||"Impossible de créer le compte.");
-    }finally{$("authSubmit").disabled=false;$("authSubmit").textContent=mode==="login"?"Se connecter":"Créer mon compte"}
+      console.error("Erreur d'authentification :",err);
+      const msg=String(err?.message||"");
+      if(requestedMode==="login")showMessage("authMessage","Connexion impossible. Vérifie ton pseudo et ton mot de passe.");
+      else if(msg.toLowerCase().includes("already registered")||msg.toLowerCase().includes("duplicate")||msg.toLowerCase().includes("unique")){
+        showMessage("authMessage","Ce nom d'utilisateur est déjà utilisé.");
+      }else{
+        showMessage("authMessage",msg||"Impossible de créer le compte.");
+      }
+    }finally{
+      $("authSubmit").disabled=false;
+      $("loginTab").disabled=false;
+      $("signupTab").disabled=false;
+      $("authSubmit").textContent=mode==="login"?"Se connecter":"Créer mon compte";
+    }
   });
 
   async function enterApp(user){
+    if(!user?.id)throw new Error("Utilisateur Supabase invalide.");
     currentUser=user;
     $("authView").classList.add("hidden");
     $("appView").classList.remove("hidden");
@@ -292,25 +345,53 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
   }
 
   $("logoutBtn").addEventListener("click",async()=>{
-    if(supabaseClient)await supabaseClient.auth.signOut({scope:"local"});
-    currentUser=null;goals=[];closeDetails();closeGoalForm();
-    $("appView").classList.add("hidden");$("authView").classList.remove("hidden");
-    $("password").value="";$("username").value="";
-    $("goalsContainer").innerHTML="";
+    $("logoutBtn").disabled=true;
+    try{
+      if(supabaseClient){
+        const {error}=await supabaseClient.auth.signOut({scope:"local"});
+        if(error)throw error;
+      }
+      resetToLogin();
+    }catch(err){
+      console.error("Erreur de déconnexion :",err);
+      alert("La déconnexion n'a pas abouti. Réessaie.");
+    }finally{
+      $("logoutBtn").disabled=false;
+    }
   });
 
   async function loadGoals(){
-    const {data,error}=await supabaseClient.from("goals")
-      .select("id,name,target,unit,start_date,end_date,initial_progress,created_at,progress_logs(id,amount,log_date)")
-      .order("created_at",{ascending:false});
-    if(error){alert("Impossible de charger les objectifs : "+error.message);return}
-    goals=(data||[]).map(g=>({...g,logs:g.progress_logs||[]}));render();
+    if(!supabaseClient||!currentUser?.id)return false;
+    const requestedUserId=currentUser.id;
+    try{
+      const {data,error}=await supabaseClient.from("goals")
+        .select("id,name,target,unit,start_date,end_date,initial_progress,created_at,progress_logs(id,amount,log_date)")
+        // Filtre de confort côté client. La vraie protection doit rester RLS.
+        .eq("user_id",requestedUserId)
+        .order("created_at",{ascending:false});
+      if(error)throw error;
+      // Ignore une réponse réseau arrivée après un changement de compte.
+      if(!currentUser||currentUser.id!==requestedUserId)return false;
+      goals=(data||[]).map(g=>({...g,logs:g.progress_logs||[]}));
+      render();
+      return true;
+    }catch(err){
+      console.error("Erreur de chargement des objectifs :",err);
+      $("goalsContainer").textContent="Impossible de charger les objectifs. Vérifie ta connexion et les politiques de sécurité Supabase.";
+      return false;
+    }
   }
 
   function stats(g){
     const totalDays=dayDiff(g.start_date,g.end_date)+1;
     const elapsed=Math.max(0,Math.min(totalDays,dayDiff(g.start_date,today())+1));
-    const logged=(g.logs||[]).reduce((sum,l)=>sum+Number(l.amount),0);
+    // Même fenêtre temporelle que le graphique : les anciens logs hors période
+    // ne gonflent plus le total après une modification des dates de l'objectif.
+    const lastDate=g.end_date<today()?g.end_date:today();
+    const logged=(g.logs||[]).reduce((sum,l)=>{
+      if(l.log_date<g.start_date||l.log_date>lastDate)return sum;
+      return sum+Number(l.amount);
+    },0);
     const total=Number(g.initial_progress)+logged;
     const expected=Number(g.target)*elapsed/totalDays;
     const remainingDays=Math.max(0,totalDays-elapsed);
@@ -342,48 +423,117 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
   $("cancelGoalBtn").addEventListener("click",closeGoalForm);
 
   $("goalForm").addEventListener("submit",async e=>{
-    e.preventDefault();clearMessage("goalMessage");
-    const payload={name:$("goalName").value.trim(),target:Number($("goalTarget").value),unit:$("goalUnit").value.trim(),
-      initial_progress:Number($("goalInitial").value),start_date:$("goalStart").value,end_date:$("goalEnd").value};
-    if(!payload.name||!payload.unit||!Number.isFinite(payload.target)||payload.target<=0||
-      !Number.isFinite(payload.initial_progress)||payload.initial_progress<0||!payload.start_date||!payload.end_date||payload.end_date<payload.start_date){
-      showMessage("goalMessage","Vérifie les champs et les dates.");return;
+    e.preventDefault();
+    clearMessage("goalMessage");
+    if(!currentUser?.id){showMessage("goalMessage","Ta session a expiré. Reconnecte-toi.");return;}
+
+    const payload={
+      name:$("goalName").value.trim(),
+      target:Number($("goalTarget").value),
+      unit:$("goalUnit").value.trim(),
+      initial_progress:Number($("goalInitial").value),
+      start_date:$("goalStart").value,
+      end_date:$("goalEnd").value
+    };
+    if(!payload.name||payload.name.length>70||!payload.unit||payload.unit.length>30||
+      !Number.isFinite(payload.target)||payload.target<=0||
+      !Number.isFinite(payload.initial_progress)||payload.initial_progress<0||
+      !isValidDateKey(payload.start_date)||!isValidDateKey(payload.end_date)||
+      payload.end_date<payload.start_date){
+      showMessage("goalMessage","Vérifie les champs, les quantités et les dates.");
+      return;
     }
+
     $("saveGoalBtn").disabled=true;
     try{
-      const result=editingGoalId
-        ?await supabaseClient.from("goals").update(payload).eq("id",editingGoalId)
-        :await supabaseClient.from("goals").insert(payload);
+      let result;
+      if(editingGoalId){
+        result=await supabaseClient.from("goals")
+          .update(payload)
+          .eq("id",editingGoalId)
+          .eq("user_id",currentUser.id)
+          .select("id")
+          .maybeSingle();
+      }else{
+        // user_id est ajouté automatiquement par le DEFAULT auth.uid() en base.
+        result=await supabaseClient.from("goals")
+          .insert(payload)
+          .select("id")
+          .single();
+      }
       if(result.error)throw result.error;
-      closeGoalForm();await loadGoals();
-    }catch(err){showMessage("goalMessage",err.message||"Erreur lors de l'enregistrement.")}
-    finally{$("saveGoalBtn").disabled=false}
+      if(!result.data)throw new Error("Aucun objectif modifié. Vérifie les droits d'accès.");
+      if(await loadGoals())closeGoalForm();
+      else showMessage("goalMessage","Modification enregistrée, mais impossible d'actualiser la liste. Recharge la page.");
+    }catch(err){
+      console.error("Erreur d'enregistrement de l'objectif :",err);
+      showMessage("goalMessage","Enregistrement impossible. Vérifie les champs et les permissions Supabase.");
+    }finally{
+      $("saveGoalBtn").disabled=false;
+    }
   });
 
   async function addProgress(id){
-    const g=goals.find(x=>x.id===id);if(!g)return;
-    const raw=prompt("Combien de "+g.unit+" as-tu réalisés ?");if(raw===null)return;
-    const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0){alert("Entre une quantité positive.");return}
-    const date=prompt("Date de réalisation (AAAA-MM-JJ) :",today());if(!date)return;
-    const parsed=new Date(date+"T00:00:00");
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsed.getTime())||
-      parsed.toISOString().slice(0,10)!==date||date<g.start_date||date>g.end_date||date>today()){
-      alert("Date invalide ou en dehors de la période de l'objectif.");return;
+    const g=goals.find(x=>x.id===id);
+    if(!g||!currentUser?.id)return;
+
+    const raw=prompt("Combien de "+g.unit+" as-tu réalisés ?");
+    if(raw===null)return;
+    const amount=Number(raw);
+    if(!Number.isFinite(amount)||amount<=0){
+      alert("Entre une quantité positive et valide.");
+      return;
     }
-    const {data:existing,error:findError}=await supabaseClient.from("progress_logs")
-      .select("id,amount").eq("goal_id",id).eq("log_date",date).maybeSingle();
-    if(findError){alert(findError.message);return}
-    let result;
-    if(existing)result=await supabaseClient.from("progress_logs").update({amount:Number(existing.amount)+amount}).eq("id",existing.id);
-    else result=await supabaseClient.from("progress_logs").insert({goal_id:id,amount,log_date:date});
-    if(result.error){alert("Erreur : "+result.error.message);return}
-    await loadGoals();openDetails(id);
+
+    const date=prompt("Date de réalisation (AAAA-MM-JJ) :",today());
+    if(date===null||date==="")return;
+    if(!isValidDateKey(date)||date<g.start_date||date>g.end_date||date>today()){
+      alert("Date invalide ou en dehors de la période de l'objectif.");
+      return;
+    }
+
+    const button=$("modalAddProgress");
+    if(button)button.disabled=true;
+    try{
+      // Addition atomique dans PostgreSQL : évite les pertes si deux ajouts
+      // arrivent simultanément pour le même objectif et le même jour.
+      const {error}=await supabaseClient.rpc("add_goal_progress",{
+        p_goal_id:id,
+        p_amount:amount,
+        p_log_date:date
+      });
+      if(error)throw error;
+      if(await loadGoals())openDetails(id);
+      else alert("Progression enregistrée, mais l'actualisation a échoué. Recharge la page.");
+    }catch(err){
+      console.error("Erreur d'ajout de progression :",err);
+      alert("Impossible d'enregistrer la progression. Vérifie la configuration SQL et les permissions Supabase.");
+    }finally{
+      const currentButton=$("modalAddProgress");
+      if(currentButton)currentButton.disabled=false;
+    }
   }
 
   async function deleteGoal(id){
-    if(!confirm("Supprimer cet objectif et tout son historique ?"))return;
-    const {error}=await supabaseClient.from("goals").delete().eq("id",id);
-    if(error)alert(error.message);else{closeDetails();await loadGoals()}
+    if(!currentUser?.id||!confirm("Supprimer cet objectif et tout son historique ?"))return;
+    const button=$("modalDeleteGoal");
+    if(button)button.disabled=true;
+    try{
+      const {data,error}=await supabaseClient.from("goals")
+        .delete()
+        .eq("id",id)
+        .eq("user_id",currentUser.id)
+        .select("id")
+        .maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("Objectif introuvable ou non autorisé.");
+      closeDetails();
+      await loadGoals();
+    }catch(err){
+      console.error("Erreur de suppression :",err);
+      alert("Suppression impossible. Vérifie les permissions Supabase et la suppression en cascade des progressions.");
+      if(button)button.disabled=false;
+    }
   }
 
   function render(){
@@ -396,7 +546,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
       $("emptyCreate").addEventListener("click",()=>openGoalForm());return;
     }
     $("goalsContainer").innerHTML=goals.map(g=>{
-      const s=stats(g),status=getStatus(g,s),pct=Math.min(100,Math.max(0,s.percent));
+      const s=stats(g),status=getStatus(g,s),pct=Number.isFinite(s.percent)?Math.min(100,Math.max(0,s.percent)):0;
       return `<article class="goal-card ${status.kind}" data-open-goal="${safeText(g.id)}" tabindex="0" role="button" aria-label="Ouvrir les détails de ${safeText(g.name)}">
         <div class="goal-top"><div class="goal-name">${safeText(g.name)}</div><span class="status-pill ${status.kind}">${status.label}</span></div>
         <div class="card-progress"><div class="card-percent">${pct.toFixed(1).replace(".",",")}%</div><div class="card-total">${fmt(s.total)} / ${fmt(g.target)} ${safeText(g.unit)}</div></div>
@@ -417,8 +567,9 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(65,105,225,.1)}
     chartCurrentLogs=[...(g.logs||[])].sort((a,b)=>a.log_date.localeCompare(b.log_date));
     chartAnchorDate=lastAvailableDate(g);
     const s=stats(g),status=getStatus(g,s);
-    const pct=Math.min(100,Math.max(0,s.percent));
-    const expectedPct=Math.min(100,Math.max(0,s.expected/Number(g.target)*100));
+    const pct=Number.isFinite(s.percent)?Math.min(100,Math.max(0,s.percent)):0;
+    const rawExpectedPct=s.expected/Number(g.target)*100;
+    const expectedPct=Number.isFinite(rawExpectedPct)?Math.min(100,Math.max(0,rawExpectedPct)):0;
     const rootStyle=getComputedStyle(document.documentElement);
     const fillColor=(status.kind==="late"?rootStyle.getPropertyValue("--red"):rootStyle.getPropertyValue("--green")).trim()||"#16845b";
     const remaining=Math.max(0,Number(g.target)-s.total);
